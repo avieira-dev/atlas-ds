@@ -640,4 +640,4 @@ GitHub: **[@avieira-dev](https://github.com/avieira-dev)**
 
 ## License
 
-Distributed under the [MIT License](LICENSE). See `LICENSE` for details.
+Distributed under the `MIT License`. See the [LICENSE](LICENSE) file for details.
