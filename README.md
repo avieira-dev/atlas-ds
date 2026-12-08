@@ -199,28 +199,30 @@ See the full API reference and usage example in [`docs/queue.md`](docs/queue.md)
 
 ### Generic Deque (`void*` implementation)
 
-> [!NOTE]
-> The deque module is in development. Currently, lifecycle, insertion, and removal operations are available.
-
 Current capabilities:
 
 - Generic type-agnostic storage using dynamically allocated nodes
 - Element size tracking in bytes (`type_size`)
 - Doubly linked node structure with front and back element tracking
 - Empty deque initialization
-- Deque size tracking
 - Deque creation and destruction
 - Element insertion at the front (`push_front`)
 - Element insertion at the back (`push_back`)
 - Element removal from the front (`pop_front`)
 - Element removal from the back (`pop_back`)
+- Front element access (`front`) without removal
+- Back element access (`back`) without removal
+- Deque size query (`size`)
+- Empty-state query (`empty`)
+- Deque clearing while preserving the deque structure (`clear`)
+- Deque reuse after clearing
 - Complete cleanup of all allocated nodes
 - Prevention of dangling pointers via double-pointer destruction
 - Defensive validation of type size and NULL pointers
 - Allocation failure handling
-- Automated tests covering implemented public APIs
+- Automated tests covering all implemented public APIs
 
-See the full conceptual design and current API in [`docs/deque.md`](docs/deque.md).
+See the full API reference and usage example in [`docs/deque.md`](docs/deque.md).
 
 ---
 
@@ -233,7 +235,7 @@ Detailed documentation for each structure — including conceptual design, memor
 - [Generic Linked List](docs/list.md)
 - [Generic Stack](docs/stack.md)
 - [Generic Queue](docs/queue.md)
-- [Generic Deque](docs/deque.md) *(in development)*
+- [Generic Deque](docs/deque.md)
 
 ---
 
@@ -248,7 +250,7 @@ Each module will include an implementation, usage examples, documentation, and a
 | Linked Lists            | ████████████████████ `100%` |
 | Stacks                  | ████████████████████ `100%` |
 | Queues                  | ████████████████████ `100%` |
-| Deque                   | ███████░░░░░░░░░░░░░ `30%`  |
+| Deque                   | ████████████████████ `100%` |
 | Array of Linked Lists   | ░░░░░░░░░░░░░░░░░░░░ `0%`   |
 | Binary Search Trees     | ░░░░░░░░░░░░░░░░░░░░ `0%`   |
 | Heaps / Priority Queues | ░░░░░░░░░░░░░░░░░░░░ `0%`   |
@@ -630,6 +632,7 @@ After building the project:
   ✔ Push back multiple elements
   ✔ NULL push back validation
   ✔ Alternating insertion operations
+  ✔ Generic struct storage and retrieval
 
 ➤ Removal
 ────────────────────────────────────────────────────────
@@ -642,6 +645,26 @@ After building the project:
   ✔ NULL pop front validation
   ✔ NULL pop back validation
   ✔ Alternating insertion and removal operations
+
+➤ Query
+────────────────────────────────────────────────────────
+  ✔ Front query on empty deque
+  ✔ Front query multiple elements
+  ✔ NULL front query validation
+  ✔ Back query on empty deque
+  ✔ Back query multiple elements
+  ✔ NULL back query validation
+  ✔ Deque size across different states
+  ✔ NULL size validation
+  ✔ Empty state across different states
+  ✔ NULL empty validation
+
+➤ Clear
+────────────────────────────────────────────────────────
+  ✔ Clear empty deque
+  ✔ Clear single element
+  ✔ Clear multiple elements and reuse deque
+  ✔ NULL clear validation
 
 ════════════════════════════════════════════════════════
 
