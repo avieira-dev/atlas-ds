@@ -252,6 +252,322 @@ static int test_push_alternating(void) {
     return 0;
 }
 
+
+// ======================================================
+// Removal
+// ======================================================
+
+static int test_pop_front_empty(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int out_value;
+
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_ERROR_EMPTY) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_pop_back_empty(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int out_value;
+
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_ERROR_EMPTY) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+
+static int test_pop_front_single(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int value = 42;
+    int out_value = 0;
+
+    if (atlas_deque_push_front(deque, &value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (out_value != value) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_ERROR_EMPTY) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_pop_back_single(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int value = 84;
+    int out_value = 0;
+
+    if (atlas_deque_push_back(deque, &value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (out_value != value) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_ERROR_EMPTY) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+
+static int test_pop_front_multiple(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int first = 19;
+    int second = 47;
+    int third = 54;
+    int out_value;
+
+    if (atlas_deque_push_front(deque, &first) != ATLAS_SUCCESS ||
+        atlas_deque_push_front(deque, &second) != ATLAS_SUCCESS ||
+        atlas_deque_push_front(deque, &third) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS || out_value != third) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS || out_value != second) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS || out_value != first) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_pop_back_multiple(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int first = 19;
+    int second = 47;
+    int third = 54;
+    int out_value;
+
+    if (atlas_deque_push_back(deque, &first) != ATLAS_SUCCESS ||
+        atlas_deque_push_back(deque, &second) != ATLAS_SUCCESS ||
+        atlas_deque_push_back(deque, &third) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS || out_value != third) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS || out_value != second) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS || out_value != first) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+
+static int test_pop_front_null(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int out_value;
+
+    if (atlas_deque_pop_front(NULL, &out_value) != ATLAS_ERROR_NULL) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, NULL) != ATLAS_ERROR_NULL) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_pop_back_null(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int out_value;
+
+    if (atlas_deque_pop_back(NULL, &out_value) != ATLAS_ERROR_NULL) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_back(deque, NULL) != ATLAS_ERROR_NULL) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+
+static int test_operations_alternating(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int first = 10;
+    int second = 20;
+    int third = 30;
+    int fourth = 40;
+    int out_value = 0;
+
+    if (atlas_deque_push_back(deque, &first) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_push_front(deque, &second) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_push_back(deque, &third) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS || out_value != second) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_push_front(deque, &fourth) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS || out_value != third) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS || out_value != fourth) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS || out_value != first) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_ERROR_EMPTY) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+
 // ======================================================
 // Main
 // ======================================================
@@ -334,6 +650,67 @@ int main(void) {
         return 1;
     }
     printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Alternating insertion operations\n\n");
+
+    // =========================================================
+    // Removal
+    // =========================================================
+    printf(COLOR_BOLD_CYAN "➤ Removal" COLOR_RESET "\n");
+    printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
+
+    if (test_pop_front_empty()) {
+        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop front from empty deque\n");
+        return 1;
+    }
+    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop front from empty deque\n");
+
+    if (test_pop_back_empty()) {
+        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop back from empty deque\n");
+        return 1;
+    }
+    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop back from empty deque\n");
+
+    if (test_pop_front_single()) {
+        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop front single element\n");
+        return 1;
+    }
+    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop front single element\n");
+
+    if (test_pop_back_single()) {
+        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop back single element\n");
+        return 1;
+    }
+    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop back single element\n");
+
+    if (test_pop_front_multiple()) {
+        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop front multiple elements\n");
+        return 1;
+    }
+    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop front multiple elements\n");
+
+    if (test_pop_back_multiple()) {
+        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop back multiple elements\n");
+        return 1;
+    }
+    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop back multiple elements\n");
+
+    if (test_pop_front_null()) {
+        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL pop front validation\n");
+        return 1;
+    }
+    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL pop front validation\n");
+
+    if (test_pop_back_null()) {
+        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL pop back validation\n");
+        return 1;
+    }
+    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL pop back validation\n");
+
+    if (test_operations_alternating()) {
+        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Alternating insertion and removal operations\n");
+        return 1;
+    }
+    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Alternating insertion and removal operations\n\n");
+
 
     printf(COLOR_BOLD_CYAN "════════════════════════════════════════════════════════\n" COLOR_RESET "\n");
     printf(COLOR_BOLD_GREEN " ✔ SUCCESS:" COLOR_RESET " All tests were completed successfully.\n\n");

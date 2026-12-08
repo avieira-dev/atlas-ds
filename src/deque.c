@@ -213,3 +213,90 @@ int atlas_deque_push_back(AtlasDeque *deque, const void *value) {
     deque->deque_size++;
     return ATLAS_SUCCESS;
 }
+
+/**
+ * Implementation of atlas_deque_pop_front:
+ *
+ * Removes the current front element and copies its stored value
+ * into the provided output buffer.
+ *
+ * If the deque contains only one element, both front and back
+ * pointers are set to NULL.
+ *
+ * Otherwise, updates the front pointer to reference the next
+ * element and resets its previous pointer to NULL.
+ *
+ * Releases the removed element's memory and decrements the
+ * deque size.
+ *
+ * Returns ATLAS_ERROR_NULL if the deque or output buffer is NULL,
+ * or ATLAS_ERROR_EMPTY if the deque contains no elements.
+ */
+int atlas_deque_pop_front(AtlasDeque *deque, void *out_value) {
+    if (!deque || !out_value) {
+        return ATLAS_ERROR_NULL;
+    }
+
+    if (deque->deque_size == 0) {
+        return ATLAS_ERROR_EMPTY;
+    }
+
+    AtlasDequeElement *current_element = deque->front_element;
+
+    if (deque->deque_size == 1) {
+        deque->front_element = deque->back_element = NULL;
+    } else {
+        deque->front_element = current_element->next_element;
+        deque->front_element->previous_element = NULL;
+    }
+
+    memcpy(out_value, current_element->data, deque->type_size);
+    free(current_element);
+    deque->deque_size--;
+
+    return ATLAS_SUCCESS;
+}
+
+
+/**
+ * Implementation of atlas_deque_pop_back:
+ *
+ * Removes the current back element and copies its stored value
+ * into the provided output buffer.
+ *
+ * If the deque contains only one element, both front and back
+ * pointers are set to NULL.
+ *
+ * Otherwise, updates the back pointer to reference the previous
+ * element and resets its next pointer to NULL.
+ *
+ * Releases the removed element's memory and decrements the
+ * deque size.
+ *
+ * Returns ATLAS_ERROR_NULL if the deque or output buffer is NULL,
+ * or ATLAS_ERROR_EMPTY if the deque contains no elements.
+ */
+int atlas_deque_pop_back(AtlasDeque *deque, void *out_value) {
+    if (!deque || !out_value) {
+        return ATLAS_ERROR_NULL;
+    }
+
+    if (deque->deque_size == 0) {
+        return ATLAS_ERROR_EMPTY;
+    }
+
+    AtlasDequeElement *current_element = deque->back_element;
+
+    if (deque->deque_size == 1) {
+        deque->front_element = deque->back_element = NULL;
+    } else {
+        deque->back_element = current_element->previous_element;
+        deque->back_element->next_element = NULL;
+    }
+
+    memcpy(out_value, current_element->data, deque->type_size);
+    free(current_element);
+    deque->deque_size--;
+
+    return ATLAS_SUCCESS;
+}

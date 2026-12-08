@@ -88,4 +88,44 @@ int atlas_deque_push_front(AtlasDeque *deque, const void *value);
  */
 int atlas_deque_push_back(AtlasDeque *deque, const void *value);
 
+/**
+ * @brief Removes the element at the front of the deque.
+ *
+ * Copies the front element's value into the provided output buffer,
+ * releases the memory allocated for its node, and updates the deque
+ * structure accordingly.
+ *
+ * If the deque contains only one element, both front and back
+ * pointers are set to NULL.
+ *
+ * @param deque Pointer to the deque.
+ * @param out_value Pointer to a writable buffer where the removed
+ * value will be copied. Must provide at least type_size bytes.
+ *
+ * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if the deque
+ * or output buffer is NULL, or ATLAS_ERROR_EMPTY if the deque
+ * contains no elements.
+ */
+int atlas_deque_pop_front(AtlasDeque *deque, void *out_value);
+
+/**
+ * @brief Removes the element at the back of the deque.
+ *
+ * Copies the back element's value into the provided output buffer,
+ * releases the memory allocated for its node, and updates the deque
+ * structure accordingly.
+ *
+ * If the deque contains only one element, both front and back
+ * pointers are set to NULL.
+ *
+ * @param deque Pointer to the deque.
+ * @param out_value Pointer to a writable buffer where the removed
+ * value will be copied. Must provide at least type_size bytes.
+ *
+ * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if the deque
+ * or output buffer is NULL, or ATLAS_ERROR_EMPTY if the deque
+ * contains no elements.
+ */
+int atlas_deque_pop_back(AtlasDeque *deque, void *out_value);
+
 #endif
