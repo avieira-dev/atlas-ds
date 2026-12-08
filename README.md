@@ -200,7 +200,7 @@ See the full API reference and usage example in [`docs/queue.md`](docs/queue.md)
 ### Generic Deque (`void*` implementation)
 
 > [!NOTE]
-> The deque module is in development. Currently, lifecycle and insertion operations are available.
+> The deque module is in development. Currently, lifecycle, insertion, and removal operations are available.
 
 Current capabilities:
 
@@ -212,6 +212,8 @@ Current capabilities:
 - Deque creation and destruction
 - Element insertion at the front (`push_front`)
 - Element insertion at the back (`push_back`)
+- Element removal from the front (`pop_front`)
+- Element removal from the back (`pop_back`)
 - Complete cleanup of all allocated nodes
 - Prevention of dangling pointers via double-pointer destruction
 - Defensive validation of type size and NULL pointers
@@ -246,7 +248,7 @@ Each module will include an implementation, usage examples, documentation, and a
 | Linked Lists            | ████████████████████ `100%` |
 | Stacks                  | ████████████████████ `100%` |
 | Queues                  | ████████████████████ `100%` |
-| Deque                   | █████░░░░░░░░░░░░░░░ `25%`  |
+| Deque                   | ███████░░░░░░░░░░░░░ `30%`  |
 | Array of Linked Lists   | ░░░░░░░░░░░░░░░░░░░░ `0%`   |
 | Binary Search Trees     | ░░░░░░░░░░░░░░░░░░░░ `0%`   |
 | Heaps / Priority Queues | ░░░░░░░░░░░░░░░░░░░░ `0%`   |
@@ -628,6 +630,18 @@ After building the project:
   ✔ Push back multiple elements
   ✔ NULL push back validation
   ✔ Alternating insertion operations
+
+➤ Removal
+────────────────────────────────────────────────────────
+  ✔ Pop front from empty deque
+  ✔ Pop back from empty deque
+  ✔ Pop front single element
+  ✔ Pop back single element
+  ✔ Pop front multiple elements
+  ✔ Pop back multiple elements
+  ✔ NULL pop front validation
+  ✔ NULL pop back validation
+  ✔ Alternating insertion and removal operations
 
 ════════════════════════════════════════════════════════
 

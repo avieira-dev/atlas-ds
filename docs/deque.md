@@ -9,7 +9,7 @@ Unlike dynamic arrays, the AtlasDS deque stores each element in an independently
 The implementation uses a **doubly linked structure**, where each node stores a pointer to the previous element, a pointer to the next element, and a flexible memory region containing the element data.
 
 > [!IMPORTANT]  
-> The deque module is **under active development**. Currently, lifecycle operations (`create` and `destroy`) and insertion operations (`push_front` and `push_back`) are implemented. The remaining operations are planned and described in this document as such.
+> The deque module is **under active development**. Currently, lifecycle operations (`create` and `destroy`), insertion operations (`push_front` and `push_back`), and removal operations (`pop_front` and `pop_back`) are implemented. The remaining operations are planned and described in this document as such.
 
 ---
 
@@ -21,6 +21,8 @@ The implementation uses a **doubly linked structure**, where each node stores a 
 - [Currently Implemented API](#currently-implemented-api)
     - [`atlas_deque_create()`](#atlas_deque_create)
     - [`atlas_deque_destroy()`](#atlas_deque_destroy)
+    - [`atlas_deque_push_front()`](#atlas_deque_push_front)
+    - [`atlas_deque_push_back()`](#atlas_deque_push_back)
     - [`atlas_deque_push_front()`](#atlas_deque_push_front)
     - [`atlas_deque_push_back()`](#atlas_deque_push_back)
 - [Planned API](#planned-api)
@@ -156,10 +158,12 @@ Current capabilities include:
 - Allocation failure handling
 - Element insertion at the front (`push_front`)
 - Element insertion at the back (`push_back`)
+- Element removal from the front (`pop_front`)
+- Element removal from the back (`pop_back`)
 - Automated tests covering implemented public APIs
 
 > [!NOTE]  
-> Removal, element access, state queries, and clearing are planned but not yet implemented. Automated tests currently cover the implemented lifecycle and insertion operations.
+> Element access, state queries, and clearing are planned but not yet implemented. Automated tests currently cover lifecycle, insertion, and removal operations.
 
 ---
 
@@ -175,6 +179,10 @@ int atlas_deque_destroy(AtlasDeque **ptr_atlas_deque);
 int atlas_deque_push_front(AtlasDeque *deque, const void *value);
 
 int atlas_deque_push_back(AtlasDeque *deque, const void *value);
+
+int atlas_deque_pop_front(AtlasDeque *deque, void *out_value);
+
+int atlas_deque_pop_back(AtlasDeque *deque, void *out_value);
 ```
 
 ### `atlas_deque_create()`
@@ -271,21 +279,65 @@ The function:
 > [!NOTE]  
 > If the deque is empty, the new node becomes both the front and back element.
 
+### `atlas_deque_pop_front()`
+
+Removes the element at the front of the deque and copies its value into the provided output buffer.
+
+The function:
+
+- Validates the deque and output buffer pointers
+- Checks whether the deque contains elements
+- Stores a reference to the current front element
+- Updates the front pointer to the next element
+- Resets the new front element's previous pointer to `NULL`
+- Sets both front and back pointers to `NULL` when removing the only element
+- Copies the removed element's data into the output buffer
+- Releases the removed node's allocated memory
+- Decrements the deque size
+
+If the deque is empty, the function returns `ATLAS_ERROR_EMPTY`.
+
+If either the deque or output buffer is `NULL`, the function returns `ATLAS_ERROR_NULL`.
+
+> [!IMPORTANT]
+> The `out_value` parameter must point to a writable buffer with at least `type_size` bytes. The removed element's value is copied into this buffer before its node is released.
+
+### `atlas_deque_pop_back()`
+
+Removes the element at the back of the deque and copies its value into the provided output buffer.
+
+The function:
+
+- Validates the deque and output buffer pointers
+- Checks whether the deque contains elements
+- Stores a reference to the current back element
+- Updates the back pointer to the previous element
+- Resets the new back element's next pointer to `NULL`
+- Sets both front and back pointers to `NULL` when removing the only element
+- Copies the removed element's data into the output buffer
+- Releases the removed node's allocated memory
+- Decrements the deque size
+
+If the deque is empty, the function returns `ATLAS_ERROR_EMPTY`.
+
+If either the deque or output buffer is `NULL`, the function returns `ATLAS_ERROR_NULL`.
+
+> [!IMPORTANT]
+> The `out_value` parameter must point to a writable buffer with at least `type_size` bytes. The removed element's value is copied into this buffer before its node is released.
+
 ---
 
 ## Planned API
 
 The following operations are planned for the deque module:
 
-| Operation                        | Description                                  |
-|:---------------------------------|:---------------------------------------------|
-| `atlas_deque_pop_front()`        | Removes and returns the front element        |
-| `atlas_deque_pop_back()`         | Removes and returns the back element         |
-| `atlas_deque_front()`            | Reads the front element without removing it  |
-| `atlas_deque_back()`             | Reads the back element without removing it   |
-| `atlas_deque_size()`             | Returns the number of stored elements        |
-| `atlas_deque_empty()`            | Reports whether the deque is empty           |
-| `atlas_deque_clear()`            | Removes all elements, preserving the deque   |
+| Operation                  | Description                                  |
+|:---------------------------|:---------------------------------------------|
+| `atlas_deque_front()`      | Reads the front element without removing it  |
+| `atlas_deque_back()`       | Reads the back element without removing it   |
+| `atlas_deque_size()`       | Returns the number of stored elements        |
+| `atlas_deque_empty()`      | Reports whether the deque is empty           |
+| `atlas_deque_clear()`      | Removes all elements, preserving the deque   |
 
 > [!NOTE]  
 > Because the deque is doubly linked, `pop_back()` is expected to run in O(1), unlike the singly linked list, where it requires traversing the structure.
@@ -343,8 +395,10 @@ AtlasDS intentionally exposes these responsibilities to demonstrate how manually
 |:----------------------------------|:-----------|
 | Creation (`create`)               | O(1)       |
 | Destruction (`destroy`)           | O(n)       |
-| Insertion at front (`push_front`) | 0(1)       |
-| Insertion at back (`push_back`)   | 0(1)       |
+| Insertion at front (`push_front`) | O(1)       |
+| Insertion at back (`push_back`)   | O(1)       |
+| Removal from front (`pop_front`)  | O(1)       |
+| Removal from back (`pop_back`)    | O(1)       |
 
 > [!NOTE]  
 > Deque creation performs a constant amount of work because only the deque metadata is allocated and initialized.
@@ -372,14 +426,13 @@ Deques are particularly useful when elements must be inserted and removed effici
 
 ## Usage Example
 
-The following example demonstrates the currently implemented deque operations: creating an empty deque, inserting elements at both ends, and destroying the deque.
+The following example demonstrates the currently implemented deque operations: creating an empty deque, inserting elements at both ends, removing elements from both ends, and destroying the deque.
 
+> [!NOTE]
 > The API may evolve as the project is under active development.
 
 ```c
-
-
-The API may evolve as the project is under active development.
+#include <stdio.h>
 
 #include "atlas/deque.h"
 #include "atlas/status.h"
@@ -392,6 +445,7 @@ int main(void) {
 
     int first_value = 10;
     int second_value = 20;
+    int removed_value;
 
     if (atlas_deque_push_front(deque, &first_value) != ATLAS_SUCCESS) {
         atlas_deque_destroy(&deque);
@@ -403,17 +457,23 @@ int main(void) {
         return 1;
     }
 
-    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+    if (atlas_deque_pop_front(deque, &removed_value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
         return 1;
     }
 
-    if (deque != NULL) {
+    printf("Removed: %d\n", removed_value);
+
+    if (atlas_deque_pop_back(deque, &removed_value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    printf("Removed: %d\n", removed_value);
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
         return 1;
     }
 
     return 0;
 }
-```
-
-> [!NOTE]  
-> Usage examples covering element removal, access, and state queries will be added as the remaining operations are implemented.
