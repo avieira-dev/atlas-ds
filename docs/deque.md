@@ -9,7 +9,7 @@ Unlike dynamic arrays, the AtlasDS deque stores each element in an independently
 The implementation uses a **doubly linked structure**, where each node stores a pointer to the previous element, a pointer to the next element, and a flexible memory region containing the element data.
 
 > [!IMPORTANT]  
-> The deque module is **under active development**. Currently, only the lifecycle operations (`create` and `destroy`) are implemented. The remaining operations are planned and described in this document as such.
+> The deque module is **under active development**. Currently, lifecycle operations (`create` and `destroy`) and insertion operations (`push_front` and `push_back`) are implemented. The remaining operations are planned and described in this document as such.
 
 ---
 
@@ -21,6 +21,8 @@ The implementation uses a **doubly linked structure**, where each node stores a 
 - [Currently Implemented API](#currently-implemented-api)
     - [`atlas_deque_create()`](#atlas_deque_create)
     - [`atlas_deque_destroy()`](#atlas_deque_destroy)
+    - [`atlas_deque_push_front()`](#atlas_deque_push_front)
+    - [`atlas_deque_push_back()`](#atlas_deque_push_back)
 - [Planned API](#planned-api)
 - [Safety Guarantees](#safety-guarantees)
 - [Responsibilities](#responsibilities)
@@ -152,9 +154,12 @@ Current capabilities include:
 - Validation of invalid element sizes
 - Validation of NULL pointers
 - Allocation failure handling
+- Element insertion at the front (`push_front`)
+- Element insertion at the back (`push_back`)
+- Automated tests covering implemented public APIs
 
 > [!NOTE]  
-> Insertion, removal, access, state queries, and clearing are planned but not yet implemented. Automated tests will be added once these operations are available.
+> Removal, element access, state queries, and clearing are planned but not yet implemented. Automated tests currently cover the implemented lifecycle and insertion operations.
 
 ---
 
@@ -166,6 +171,10 @@ The current public API consists of the following operations:
 AtlasDeque *atlas_deque_create(size_t type_size);
 
 int atlas_deque_destroy(AtlasDeque **ptr_atlas_deque);
+
+int atlas_deque_push_front(AtlasDeque *deque, const void *value);
+
+int atlas_deque_push_back(AtlasDeque *deque, const void *value);
 ```
 
 ### `atlas_deque_create()`
@@ -227,6 +236,41 @@ The internal traversal follows the `next_element` pointer of each node until `NU
 
 If either the provided pointer or the referenced deque is `NULL`, the function returns `ATLAS_ERROR_NULL`.
 
+### `atlas_deque_push_front()`
+
+Inserts a copy of an element at the front of the deque.
+
+The function:
+
+- Validates the deque and value pointers
+- Allocates a new node for the element
+- Copies the element bytes into the node's data storage
+- Links the new node before the current front element
+- Updates the front pointer
+- Updates the back pointer when inserting into an empty deque
+- Increments the deque size
+- If the deque is empty, the new node becomes both the front and back element.
+
+> [!NOTE]  
+> If the deque is empty, the new node becomes both the front and back element.
+
+### `atlas_deque_push_back()`
+
+Inserts a copy of an element at the back of the deque.
+
+The function:
+
+- Validates the deque and value pointers
+- Allocates a new node for the element
+- Copies the element bytes into the node's data storage
+- Links the new node after the current back element
+- Updates the back pointer
+- Updates the front pointer when inserting into an empty deque
+- Increments the deque size
+
+> [!NOTE]  
+> If the deque is empty, the new node becomes both the front and back element.
+
 ---
 
 ## Planned API
@@ -235,8 +279,6 @@ The following operations are planned for the deque module:
 
 | Operation                        | Description                                  |
 |:---------------------------------|:---------------------------------------------|
-| `atlas_deque_push_front()`       | Inserts an element at the front              |
-| `atlas_deque_push_back()`        | Inserts an element at the back               |
 | `atlas_deque_pop_front()`        | Removes and returns the front element        |
 | `atlas_deque_pop_back()`         | Removes and returns the back element         |
 | `atlas_deque_front()`            | Reads the front element without removing it  |
@@ -297,10 +339,12 @@ AtlasDS intentionally exposes these responsibilities to demonstrate how manually
 
 ## Complexity
 
-| Operation               | Complexity |
-|:------------------------|:-----------|
-| Creation (`create`)     | O(1)       |
-| Destruction (`destroy`) | O(n)       |
+| Operation                         | Complexity |
+|:----------------------------------|:-----------|
+| Creation (`create`)               | O(1)       |
+| Destruction (`destroy`)           | O(n)       |
+| Insertion at front (`push_front`) | 0(1)       |
+| Insertion at back (`push_back`)   | 0(1)       |
 
 > [!NOTE]  
 > Deque creation performs a constant amount of work because only the deque metadata is allocated and initialized.
@@ -328,17 +372,34 @@ Deques are particularly useful when elements must be inserted and removed effici
 
 ## Usage Example
 
-The following example demonstrates the current lifecycle of the deque: creating an empty deque and destroying it.
+The following example demonstrates the currently implemented deque operations: creating an empty deque, inserting elements at both ends, and destroying the deque.
 
 > The API may evolve as the project is under active development.
 
 ```c
+
+
+The API may evolve as the project is under active development.
+
 #include "atlas/deque.h"
 #include "atlas/status.h"
 
 int main(void) {
     AtlasDeque *deque = atlas_deque_create(sizeof(int));
     if (!deque) {
+        return 1;
+    }
+
+    int first_value = 10;
+    int second_value = 20;
+
+    if (atlas_deque_push_front(deque, &first_value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_push_back(deque, &second_value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
         return 1;
     }
 
@@ -355,4 +416,4 @@ int main(void) {
 ```
 
 > [!NOTE]  
-> Usage examples covering insertion, removal, and access will be added as the remaining operations are implemented.
+> Usage examples covering element removal, access, and state queries will be added as the remaining operations are implemented.

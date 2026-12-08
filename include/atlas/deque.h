@@ -54,4 +54,38 @@ AtlasDeque *atlas_deque_create(size_t type_size);
  */
 int atlas_deque_destroy(AtlasDeque **ptr_atlas_deque);
 
+/**
+ * @brief Inserts an element at the front of the deque.
+ *
+ * Allocates a new node, copies the provided value into its internal
+ * byte storage, and links it before the current front element.
+ *
+ * If the deque is empty, the new element becomes both the front
+ * and back element.
+ *
+ * @param deque Pointer to the deque.
+ * @param value Pointer to the value to be copied into the deque.
+ *
+ * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if the deque
+ * or value is NULL, or ATLAS_ERROR_MEMORY if memory allocation fails.
+ */
+int atlas_deque_push_front(AtlasDeque *deque, const void *value);
+
+/**
+ * @brief Inserts an element at the back of the deque.
+ *
+ * Allocates a new node, copies the provided value into its internal
+ * byte storage, and links it after the current back element.
+ *
+ * If the deque is empty, the new element becomes both the front
+ * and back element.
+ *
+ * @param deque Pointer to the deque.
+ * @param value Pointer to the value to be copied into the deque.
+ *
+ * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if the deque
+ * or value is NULL, or ATLAS_ERROR_MEMORY if memory allocation fails.
+ */
+int atlas_deque_push_back(AtlasDeque *deque, const void *value);
+
 #endif
