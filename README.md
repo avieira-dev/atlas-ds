@@ -46,6 +46,7 @@ The library also serves as a reference implementation for students and developer
         - [Generic Linked List](#generic-linked-list-void-implementation-1)
         - [Generic Stack](#generic-stack-void-implementation-1)
         - [Generic Queue](#generic-queue-void-implementation-1)
+        - [Generic Deque](#generic-deque-void-implementation-1)
 - [Integration](#integration)
 - [Author](#author)
 - [License](#license)
@@ -198,8 +199,8 @@ See the full API reference and usage example in [`docs/queue.md`](docs/queue.md)
 
 ### Generic Deque (`void*` implementation)
 
-> [!NOTE]  
-> The deque module is in development. Only lifecycle operations are available so far.
+> [!NOTE]
+> The deque module is in development. Currently, lifecycle and insertion operations are available.
 
 Current capabilities:
 
@@ -209,10 +210,13 @@ Current capabilities:
 - Empty deque initialization
 - Deque size tracking
 - Deque creation and destruction
+- Element insertion at the front (`push_front`)
+- Element insertion at the back (`push_back`)
 - Complete cleanup of all allocated nodes
 - Prevention of dangling pointers via double-pointer destruction
 - Defensive validation of type size and NULL pointers
 - Allocation failure handling
+- Automated tests covering implemented public APIs
 
 See the full conceptual design and current API in [`docs/deque.md`](docs/deque.md).
 
@@ -242,7 +246,7 @@ Each module will include an implementation, usage examples, documentation, and a
 | Linked Lists            | ████████████████████ `100%` |
 | Stacks                  | ████████████████████ `100%` |
 | Queues                  | ████████████████████ `100%` |
-| Deque                   | ██░░░░░░░░░░░░░░░░░░ `10%`  |
+| Deque                   | █████░░░░░░░░░░░░░░░ `25%`  |
 | Array of Linked Lists   | ░░░░░░░░░░░░░░░░░░░░ `0%`   |
 | Binary Search Trees     | ░░░░░░░░░░░░░░░░░░░░ `0%`   |
 | Heaps / Priority Queues | ░░░░░░░░░░░░░░░░░░░░ `0%`   |
@@ -286,6 +290,7 @@ atlas-ds/
 │   ├── CMakeLists.txt
 │   ├── test_array_void.c
 │   ├── test_array.c
+│   ├── test_deque.c
 │   ├── test_list.c
 │   ├── test_queue.c
 │   └── test_stack.c
@@ -300,11 +305,8 @@ atlas-ds/
 ## Build
 
 ```bash
-mkdir build
-cd build
-
-cmake ..
-cmake --build .
+cmake -S . -B build
+cmake --build build
 ```
 
 ---
@@ -314,11 +316,12 @@ cmake --build .
 After building the project:
 
 ```bash
-./tests/test_array
-./tests/test_array_void
-./tests/test_list
-./tests/test_queue
-./tests/test_stack
+./build/tests/test_array
+./build/tests/test_array_void
+./build/tests/test_deque
+./build/tests/test_list
+./build/tests/test_queue
+./build/tests/test_stack
 ```
 
 ### Example output
@@ -600,6 +603,36 @@ After building the project:
 
  ✔ SUCCESS: All tests were completed successfully.
  ```
+
+#### Generic Deque (`void*` implementation)
+
+```text
+╭────────────────────────────────────────────────────────╮
+│                 AtlasDS - Deque Tests                  │
+╰────────────────────────────────────────────────────────╯
+
+ℹ Starting AtlasDS deque tests...
+
+➤ Lifecycle
+────────────────────────────────────────────────────────
+  ✔ Create/Destroy operation
+  ✔ Type size validation
+  ✔ NULL destroy validation
+
+➤ Insertion
+────────────────────────────────────────────────────────
+  ✔ Push front into empty deque
+  ✔ Push front multiple elements
+  ✔ NULL push front validation
+  ✔ Push back into empty deque
+  ✔ Push back multiple elements
+  ✔ NULL push back validation
+  ✔ Alternating insertion operations
+
+════════════════════════════════════════════════════════
+
+ ✔ SUCCESS: All tests were completed successfully.
+```
 
 ---
 
