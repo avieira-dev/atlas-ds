@@ -52,6 +52,18 @@ static void atlas_deque_free_elements(const AtlasDeque *deque) {
     }
 }
 
+/*
+ * Internal helper that allocates and initializes a new deque element.
+ *
+ * Allocates enough memory to store the element metadata and its
+ * associated value using a flexible array member.
+ *
+ * Copies the provided value into the element's internal byte storage
+ * according to the element size configured in the deque.
+ *
+ * Returns a pointer to the newly allocated element on success,
+ * or NULL if memory allocation fails.
+ */
 static AtlasDequeElement *atlas_deque_create_element(const AtlasDeque *deque, const void *value) {
     AtlasDequeElement *element = malloc(sizeof(*element) + deque->type_size);
     if (!element) {
@@ -297,6 +309,124 @@ int atlas_deque_pop_back(AtlasDeque *deque, void *out_value) {
     memcpy(out_value, current_element->data, deque->type_size);
     free(current_element);
     deque->deque_size--;
+
+    return ATLAS_SUCCESS;
+}
+
+/*
+ * Implementation of atlas_deque_front:
+ *
+ * Retrieves the value stored in the current front element and copies
+ * it into the provided output buffer without modifying the deque.
+ *
+ * Does not remove the element or modify the deque size.
+ *
+ * Returns ATLAS_ERROR_NULL if the deque or output buffer is NULL,
+ * or ATLAS_ERROR_EMPTY if the deque contains no elements.
+ */
+int atlas_deque_front(const AtlasDeque *deque, void *out_value) {
+    if (!deque || !out_value) {
+        return ATLAS_ERROR_NULL;
+    }
+
+    if (deque->deque_size == 0) {
+        return ATLAS_ERROR_EMPTY;
+    }
+
+    memcpy(out_value, deque->front_element->data, deque->type_size);
+
+    return ATLAS_SUCCESS;
+}
+
+/*
+ * Implementation of atlas_deque_back:
+ *
+ * Retrieves the value stored in the current back element and copies
+ * it into the provided output buffer without modifying the deque.
+ *
+ * Does not remove the element or modify the deque size.
+ *
+ * Returns ATLAS_ERROR_NULL if the deque or output buffer is NULL,
+ * or ATLAS_ERROR_EMPTY if the deque contains no elements.
+ */
+int atlas_deque_back(const AtlasDeque *deque, void *out_value) {
+    if (!deque || !out_value) {
+        return ATLAS_ERROR_NULL;
+    }
+
+    if (deque->deque_size == 0) {
+        return ATLAS_ERROR_EMPTY;
+    }
+
+    memcpy(out_value, deque->back_element->data, deque->type_size);
+
+    return ATLAS_SUCCESS;
+}
+
+/*
+ * Implementation of atlas_deque_size:
+ *
+ * Retrieves the current number of elements stored in the deque.
+ *
+ * Copies the deque size into the provided output variable without
+ * traversing the elements or modifying the deque.
+ *
+ * Returns ATLAS_ERROR_NULL if the deque or output pointer is NULL.
+ */
+int atlas_deque_size(const AtlasDeque *deque, size_t *out_value) {
+    if (!deque || !out_value) {
+        return ATLAS_ERROR_NULL;
+    }
+
+    *out_value = deque->deque_size;
+
+    return ATLAS_SUCCESS;
+}
+
+/*
+ * Implementation of atlas_deque_empty:
+ *
+ * Checks whether the deque currently contains any elements.
+ *
+ * Stores true in the provided output variable if the deque size
+ * is zero, or false otherwise.
+ *
+ * Does not modify the deque.
+ *
+ * Returns ATLAS_ERROR_NULL if the deque or output pointer is NULL.
+ */
+int atlas_deque_empty(const AtlasDeque *deque, bool *out_value) {
+    if (!deque || !out_value) {
+        return ATLAS_ERROR_NULL;
+    }
+
+    *out_value = deque->deque_size == 0;
+
+    return ATLAS_SUCCESS;
+}
+
+/*
+ * Implementation of atlas_deque_clear:
+ *
+ * Releases the memory allocated for all elements currently stored
+ * in the deque.
+ *
+ * Resets the front and back pointers to NULL and sets the deque
+ * size to zero, restoring the deque to an empty state.
+ *
+ * The deque structure itself is preserved and remains available
+ * for subsequent insertions.
+ *
+ * Returns ATLAS_ERROR_NULL if the deque is NULL.
+ */
+int atlas_deque_clear(AtlasDeque *deque) {
+    if (!deque) {
+        return ATLAS_ERROR_NULL;
+    }
+
+    atlas_deque_free_elements(deque);
+    deque->front_element = deque->back_element = NULL;
+    deque->deque_size = 0;
 
     return ATLAS_SUCCESS;
 }
