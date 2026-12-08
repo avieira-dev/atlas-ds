@@ -1,3 +1,4 @@
+
 /*
  * AtlasDS
  * Deque Tests
@@ -6,6 +7,8 @@
  * Licensed under the MIT License.
  */
 
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdio.h>
 
 #include "atlas/deque.h"
@@ -35,6 +38,7 @@ static int test_create_destroy(void) {
 
 static int test_create_invalid_type_size(void) {
     AtlasDeque *deque = atlas_deque_create(0);
+
     if (deque) {
         return 1;
     }
@@ -67,8 +71,15 @@ static int test_push_front_empty(void) {
     }
 
     int value = 1969;
+    int out_value = 0;
 
     if (atlas_deque_push_front(deque, &value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != value) {
         atlas_deque_destroy(&deque);
         return 1;
     }
@@ -89,18 +100,41 @@ static int test_push_front_multiple(void) {
     int first = 19;
     int second = 47;
     int third = 54;
+    int out_value = 0;
 
-    if (atlas_deque_push_front(deque, &first) != ATLAS_SUCCESS) {
+    if (atlas_deque_push_front(deque, &first) != ATLAS_SUCCESS ||
+        atlas_deque_push_front(deque, &second) != ATLAS_SUCCESS ||
+        atlas_deque_push_front(deque, &third) != ATLAS_SUCCESS) {
         atlas_deque_destroy(&deque);
         return 1;
     }
 
-    if (atlas_deque_push_front(deque, &second) != ATLAS_SUCCESS) {
+    if (atlas_deque_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != third) {
         atlas_deque_destroy(&deque);
         return 1;
     }
 
-    if (atlas_deque_push_front(deque, &third) != ATLAS_SUCCESS) {
+    if (atlas_deque_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != first) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != third) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != second) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != first) {
         atlas_deque_destroy(&deque);
         return 1;
     }
@@ -144,8 +178,15 @@ static int test_push_back_empty(void) {
     }
 
     int value = 1969;
+    int out_value = 0;
 
     if (atlas_deque_push_back(deque, &value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != value) {
         atlas_deque_destroy(&deque);
         return 1;
     }
@@ -166,18 +207,41 @@ static int test_push_back_multiple(void) {
     int first = 19;
     int second = 47;
     int third = 54;
+    int out_value = 0;
 
-    if (atlas_deque_push_back(deque, &first) != ATLAS_SUCCESS) {
+    if (atlas_deque_push_back(deque, &first) != ATLAS_SUCCESS ||
+        atlas_deque_push_back(deque, &second) != ATLAS_SUCCESS ||
+        atlas_deque_push_back(deque, &third) != ATLAS_SUCCESS) {
         atlas_deque_destroy(&deque);
         return 1;
     }
 
-    if (atlas_deque_push_back(deque, &second) != ATLAS_SUCCESS) {
+    if (atlas_deque_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != first) {
         atlas_deque_destroy(&deque);
         return 1;
     }
 
-    if (atlas_deque_push_back(deque, &third) != ATLAS_SUCCESS) {
+    if (atlas_deque_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != third) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != third) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != second) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != first) {
         atlas_deque_destroy(&deque);
         return 1;
     }
@@ -224,23 +288,36 @@ static int test_push_alternating(void) {
     int second = 20;
     int third = 30;
     int fourth = 40;
+    int out_value = 0;
 
-    if (atlas_deque_push_back(deque, &first) != ATLAS_SUCCESS) {
+    if (atlas_deque_push_back(deque, &first) != ATLAS_SUCCESS ||
+        atlas_deque_push_front(deque, &second) != ATLAS_SUCCESS ||
+        atlas_deque_push_back(deque, &third) != ATLAS_SUCCESS ||
+        atlas_deque_push_front(deque, &fourth) != ATLAS_SUCCESS) {
         atlas_deque_destroy(&deque);
         return 1;
     }
 
-    if (atlas_deque_push_front(deque, &second) != ATLAS_SUCCESS) {
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != fourth) {
         atlas_deque_destroy(&deque);
         return 1;
     }
 
-    if (atlas_deque_push_back(deque, &third) != ATLAS_SUCCESS) {
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != second) {
         atlas_deque_destroy(&deque);
         return 1;
     }
 
-    if (atlas_deque_push_front(deque, &fourth) != ATLAS_SUCCESS) {
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != first) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != third) {
         atlas_deque_destroy(&deque);
         return 1;
     }
@@ -252,6 +329,66 @@ static int test_push_alternating(void) {
     return 0;
 }
 
+static int test_push_generic_struct(void) {
+    typedef struct {
+        int id;
+        double weight;
+        char category;
+    } TestItem;
+
+    AtlasDeque *deque = atlas_deque_create(sizeof(TestItem));
+    if (!deque) {
+        return 1;
+    }
+
+    TestItem first = { 10, 1.5, 'A' };
+    TestItem second = { 20, 2.5, 'B' };
+    TestItem out_value = { 0 };
+
+    if (atlas_deque_push_back(deque, &first) != ATLAS_SUCCESS ||
+        atlas_deque_push_front(deque, &second) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value.id != second.id ||
+        out_value.weight != second.weight ||
+        out_value.category != second.category) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value.id != first.id ||
+        out_value.weight != first.weight ||
+        out_value.category != first.category) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value.id != second.id ||
+        out_value.weight != second.weight ||
+        out_value.category != second.category) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value.id != first.id ||
+        out_value.weight != first.weight ||
+        out_value.category != first.category) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
 
 // ======================================================
 // Removal
@@ -297,7 +434,6 @@ static int test_pop_back_empty(void) {
     return 0;
 }
 
-
 static int test_pop_front_single(void) {
     AtlasDeque *deque = atlas_deque_create(sizeof(int));
     if (!deque) {
@@ -312,12 +448,8 @@ static int test_pop_front_single(void) {
         return 1;
     }
 
-    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS) {
-        atlas_deque_destroy(&deque);
-        return 1;
-    }
-
-    if (out_value != value) {
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != value) {
         atlas_deque_destroy(&deque);
         return 1;
     }
@@ -348,12 +480,8 @@ static int test_pop_back_single(void) {
         return 1;
     }
 
-    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS) {
-        atlas_deque_destroy(&deque);
-        return 1;
-    }
-
-    if (out_value != value) {
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != value) {
         atlas_deque_destroy(&deque);
         return 1;
     }
@@ -369,7 +497,6 @@ static int test_pop_back_single(void) {
 
     return 0;
 }
-
 
 static int test_pop_front_multiple(void) {
     AtlasDeque *deque = atlas_deque_create(sizeof(int));
@@ -389,17 +516,20 @@ static int test_pop_front_multiple(void) {
         return 1;
     }
 
-    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS || out_value != third) {
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != third) {
         atlas_deque_destroy(&deque);
         return 1;
     }
 
-    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS || out_value != second) {
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != second) {
         atlas_deque_destroy(&deque);
         return 1;
     }
 
-    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS || out_value != first) {
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != first) {
         atlas_deque_destroy(&deque);
         return 1;
     }
@@ -429,17 +559,20 @@ static int test_pop_back_multiple(void) {
         return 1;
     }
 
-    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS || out_value != third) {
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != third) {
         atlas_deque_destroy(&deque);
         return 1;
     }
 
-    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS || out_value != second) {
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != second) {
         atlas_deque_destroy(&deque);
         return 1;
     }
 
-    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS || out_value != first) {
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != first) {
         atlas_deque_destroy(&deque);
         return 1;
     }
@@ -450,7 +583,6 @@ static int test_pop_back_multiple(void) {
 
     return 0;
 }
-
 
 static int test_pop_front_null(void) {
     AtlasDeque *deque = atlas_deque_create(sizeof(int));
@@ -502,7 +634,6 @@ static int test_pop_back_null(void) {
     return 0;
 }
 
-
 static int test_operations_alternating(void) {
     AtlasDeque *deque = atlas_deque_create(sizeof(int));
     if (!deque) {
@@ -515,22 +646,15 @@ static int test_operations_alternating(void) {
     int fourth = 40;
     int out_value = 0;
 
-    if (atlas_deque_push_back(deque, &first) != ATLAS_SUCCESS) {
+    if (atlas_deque_push_back(deque, &first) != ATLAS_SUCCESS ||
+        atlas_deque_push_front(deque, &second) != ATLAS_SUCCESS ||
+        atlas_deque_push_back(deque, &third) != ATLAS_SUCCESS) {
         atlas_deque_destroy(&deque);
         return 1;
     }
 
-    if (atlas_deque_push_front(deque, &second) != ATLAS_SUCCESS) {
-        atlas_deque_destroy(&deque);
-        return 1;
-    }
-
-    if (atlas_deque_push_back(deque, &third) != ATLAS_SUCCESS) {
-        atlas_deque_destroy(&deque);
-        return 1;
-    }
-
-    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS || out_value != second) {
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != second) {
         atlas_deque_destroy(&deque);
         return 1;
     }
@@ -540,17 +664,20 @@ static int test_operations_alternating(void) {
         return 1;
     }
 
-    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS || out_value != third) {
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != third) {
         atlas_deque_destroy(&deque);
         return 1;
     }
 
-    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS || out_value != fourth) {
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != fourth) {
         atlas_deque_destroy(&deque);
         return 1;
     }
 
-    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS || out_value != first) {
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != first) {
         atlas_deque_destroy(&deque);
         return 1;
     }
@@ -567,10 +694,503 @@ static int test_operations_alternating(void) {
     return 0;
 }
 
+// ======================================================
+// Query
+// ======================================================
+
+static int test_front_empty(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int out_value;
+
+    if (atlas_deque_front(deque, &out_value) != ATLAS_ERROR_EMPTY) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_front_multiple(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int first = 10;
+    int second = 20;
+    int third = 30;
+    int out_value = 0;
+
+    if (atlas_deque_push_back(deque, &first) != ATLAS_SUCCESS ||
+        atlas_deque_push_back(deque, &second) != ATLAS_SUCCESS ||
+        atlas_deque_push_back(deque, &third) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != first) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    // Verify that querying the front does not remove the element.
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != first) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_front_null(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int out_value;
+
+    if (atlas_deque_front(NULL, &out_value) != ATLAS_ERROR_NULL) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_front(deque, NULL) != ATLAS_ERROR_NULL) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_back_empty(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int out_value;
+
+    if (atlas_deque_back(deque, &out_value) != ATLAS_ERROR_EMPTY) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_back_multiple(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int first = 10;
+    int second = 20;
+    int third = 30;
+    int out_value = 0;
+
+    if (atlas_deque_push_back(deque, &first) != ATLAS_SUCCESS ||
+        atlas_deque_push_back(deque, &second) != ATLAS_SUCCESS ||
+        atlas_deque_push_back(deque, &third) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != third) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    // Verify that querying the back does not remove the element.
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != third) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_back_null(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int out_value;
+
+    if (atlas_deque_back(NULL, &out_value) != ATLAS_ERROR_NULL) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_back(deque, NULL) != ATLAS_ERROR_NULL) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_size_states(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int first = 10;
+    int second = 20;
+    int out_value = 0;
+    size_t deque_size = 99;
+
+    // Empty deque.
+    if (atlas_deque_size(deque, &deque_size) != ATLAS_SUCCESS ||
+        deque_size != 0) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_push_back(deque, &first) != ATLAS_SUCCESS ||
+        atlas_deque_push_back(deque, &second) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    // Deque with multiple elements.
+    if (atlas_deque_size(deque, &deque_size) != ATLAS_SUCCESS ||
+        deque_size != 2) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    // Deque after removing an element.
+    if (atlas_deque_size(deque, &deque_size) != ATLAS_SUCCESS ||
+        deque_size != 1) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    // Deque after removing all elements.
+    if (atlas_deque_size(deque, &deque_size) != ATLAS_SUCCESS ||
+        deque_size != 0) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_size_null(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    size_t deque_size;
+
+    if (atlas_deque_size(NULL, &deque_size) != ATLAS_ERROR_NULL) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_size(deque, NULL) != ATLAS_ERROR_NULL) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_empty_states(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int value = 42;
+    bool is_empty = false;
+
+    // Newly created deque.
+    if (atlas_deque_empty(deque, &is_empty) != ATLAS_SUCCESS ||
+        !is_empty) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_push_back(deque, &value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    // Deque containing an element.
+    if (atlas_deque_empty(deque, &is_empty) != ATLAS_SUCCESS ||
+        is_empty) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_front(deque, &value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    // Deque after removing its last element.
+    if (atlas_deque_empty(deque, &is_empty) != ATLAS_SUCCESS ||
+        !is_empty) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_empty_null(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    bool is_empty;
+
+    if (atlas_deque_empty(NULL, &is_empty) != ATLAS_ERROR_NULL) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_empty(deque, NULL) != ATLAS_ERROR_NULL) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+// ======================================================
+// Clear
+// ======================================================
+
+static int test_clear_empty(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    if (atlas_deque_clear(deque) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    size_t deque_size;
+    bool is_empty;
+
+    if (atlas_deque_size(deque, &deque_size) != ATLAS_SUCCESS ||
+        deque_size != 0) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_empty(deque, &is_empty) != ATLAS_SUCCESS ||
+        !is_empty) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_clear_single(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int value = 42;
+    size_t deque_size;
+    bool is_empty;
+
+    if (atlas_deque_push_back(deque, &value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_clear(deque) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_size(deque, &deque_size) != ATLAS_SUCCESS ||
+        deque_size != 0) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_empty(deque, &is_empty) != ATLAS_SUCCESS ||
+        !is_empty) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_clear_multiple_and_reuse(void) {
+    AtlasDeque *deque = atlas_deque_create(sizeof(int));
+    if (!deque) {
+        return 1;
+    }
+
+    int first = 10;
+    int second = 20;
+    int third = 30;
+    int new_value = 40;
+    int out_value = 0;
+    size_t deque_size;
+    bool is_empty;
+
+    if (atlas_deque_push_back(deque, &first) != ATLAS_SUCCESS ||
+        atlas_deque_push_back(deque, &second) != ATLAS_SUCCESS ||
+        atlas_deque_push_back(deque, &third) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_clear(deque) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    // Verify that all elements were removed.
+    if (atlas_deque_size(deque, &deque_size) != ATLAS_SUCCESS ||
+        deque_size != 0) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_empty(deque, &is_empty) != ATLAS_SUCCESS ||
+        !is_empty) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    // Verify that the cleared deque can be reused.
+    if (atlas_deque_push_back(deque, &new_value) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_front(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != new_value) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS ||
+        out_value != new_value) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    // Clearing an already empty deque must also succeed.
+    if (atlas_deque_clear(deque) != ATLAS_SUCCESS) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_clear_null(void) {
+    if (atlas_deque_clear(NULL) != ATLAS_ERROR_NULL) {
+        return 1;
+    }
+
+    return 0;
+}
 
 // ======================================================
 // Main
 // ======================================================
+
+#define RUN_TEST(test_function, description)                     \
+    do {                                                          \
+        if (test_function()) {                                    \
+            printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " %s\n", \
+                   description);                                 \
+            return 1;                                             \
+        }                                                         \
+        printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " %s\n",   \
+               description);                                     \
+    } while (0)
 
 int main(void) {
     printf("\n" COLOR_BOLD_BLUE "╭────────────────────────────────────────────────────────╮" COLOR_RESET "\n");
@@ -579,141 +1199,94 @@ int main(void) {
 
     printf(COLOR_YELLOW "ℹ " COLOR_RESET "Starting AtlasDS deque tests...\n\n");
 
-    // =========================================================
+    // ======================================================
     // Lifecycle
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Lifecycle" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_create_destroy()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Create/Destroy operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Create/Destroy operation\n");
+    RUN_TEST(test_create_destroy, "Create/Destroy operation");
+    RUN_TEST(test_create_invalid_type_size, "Type size validation");
+    RUN_TEST(test_destroy_null, "NULL destroy validation");
 
-    if (test_create_invalid_type_size()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Type size validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Type size validation\n");
+    printf("\n");
 
-    if (test_destroy_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL destroy validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL destroy validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Insertion
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Insertion" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_push_front_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Push front into empty deque\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Push front into empty deque\n");
+    RUN_TEST(test_push_front_empty, "Push front into empty deque");
+    RUN_TEST(test_push_front_multiple, "Push front multiple elements");
+    RUN_TEST(test_push_front_null, "NULL push front validation");
+    RUN_TEST(test_push_back_empty, "Push back into empty deque");
+    RUN_TEST(test_push_back_multiple, "Push back multiple elements");
+    RUN_TEST(test_push_back_null, "NULL push back validation");
+    RUN_TEST(test_push_alternating, "Alternating insertion operations");
+    RUN_TEST(test_push_generic_struct, "Generic struct storage and retrieval");
 
-    if (test_push_front_multiple()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Push front multiple elements\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Push front multiple elements\n");
+    printf("\n");
 
-    if (test_push_front_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL push front validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL push front validation\n");
-
-    if (test_push_back_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Push back into empty deque\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Push back into empty deque\n");
-
-    if (test_push_back_multiple()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Push back multiple elements\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Push back multiple elements\n");
-
-    if (test_push_back_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL push back validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL push back validation\n");
-
-    if (test_push_alternating()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Alternating insertion operations\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Alternating insertion operations\n\n");
-
-    // =========================================================
+    // ======================================================
     // Removal
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Removal" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_pop_front_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop front from empty deque\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop front from empty deque\n");
+    RUN_TEST(test_pop_front_empty, "Pop front from empty deque");
+    RUN_TEST(test_pop_back_empty, "Pop back from empty deque");
+    RUN_TEST(test_pop_front_single, "Pop front single element");
+    RUN_TEST(test_pop_back_single, "Pop back single element");
+    RUN_TEST(test_pop_front_multiple, "Pop front multiple elements");
+    RUN_TEST(test_pop_back_multiple, "Pop back multiple elements");
+    RUN_TEST(test_pop_front_null, "NULL pop front validation");
+    RUN_TEST(test_pop_back_null, "NULL pop back validation");
+    RUN_TEST(test_operations_alternating, "Alternating insertion and removal operations");
 
-    if (test_pop_back_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop back from empty deque\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop back from empty deque\n");
+    printf("\n");
 
-    if (test_pop_front_single()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop front single element\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop front single element\n");
+    // ======================================================
+    // Query
+    // ======================================================
 
-    if (test_pop_back_single()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop back single element\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop back single element\n");
+    printf(COLOR_BOLD_CYAN "➤ Query" COLOR_RESET "\n");
+    printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_pop_front_multiple()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop front multiple elements\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop front multiple elements\n");
+    RUN_TEST(test_front_empty, "Front query on empty deque");
+    RUN_TEST(test_front_multiple, "Front query multiple elements");
+    RUN_TEST(test_front_null, "NULL front query validation");
+    RUN_TEST(test_back_empty, "Back query on empty deque");
+    RUN_TEST(test_back_multiple, "Back query multiple elements");
+    RUN_TEST(test_back_null, "NULL back query validation");
+    RUN_TEST(test_size_states, "Deque size across different states");
+    RUN_TEST(test_size_null, "NULL size validation");
+    RUN_TEST(test_empty_states, "Empty state across different states");
+    RUN_TEST(test_empty_null, "NULL empty validation");
 
-    if (test_pop_back_multiple()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop back multiple elements\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop back multiple elements\n");
+    printf("\n");
 
-    if (test_pop_front_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL pop front validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL pop front validation\n");
+    // ======================================================
+    // Clear
+    // ======================================================
 
-    if (test_pop_back_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL pop back validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL pop back validation\n");
+    printf(COLOR_BOLD_CYAN "➤ Clear" COLOR_RESET "\n");
+    printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_operations_alternating()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Alternating insertion and removal operations\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Alternating insertion and removal operations\n\n");
+    RUN_TEST(test_clear_empty, "Clear empty deque");
+    RUN_TEST(test_clear_single, "Clear single element");
+    RUN_TEST(test_clear_multiple_and_reuse, "Clear multiple elements and reuse deque");
+    RUN_TEST(test_clear_null, "NULL clear validation");
 
+    printf("\n");
 
     printf(COLOR_BOLD_CYAN "════════════════════════════════════════════════════════\n" COLOR_RESET "\n");
     printf(COLOR_BOLD_GREEN " ✔ SUCCESS:" COLOR_RESET " All tests were completed successfully.\n\n");
 
     return 0;
 }
+
+#undef RUN_TEST
