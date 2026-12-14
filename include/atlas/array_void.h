@@ -34,7 +34,8 @@ typedef struct atlas_array_void AtlasArrayVoid;
  * If 0, a capacity of ATLAS_ARRAY_VOID_STANDARD_CAPACITY elements is used instead.
  *
  * @return Pointer to the newly created AtlasArrayVoid on success,
- * or NULL if memory allocation fails or type_size is 0.
+ * or NULL if memory allocation fails, type_size is 0, or the
+ * requested capacity exceeds the maximum representable capacity.
  */
 AtlasArrayVoid *atlas_array_void_create(size_t type_size, size_t initial_capacity);
 
@@ -66,8 +67,9 @@ int atlas_array_void_destroy(AtlasArrayVoid **ptr_atlas_array_void);
  * The pointed object is not modified.
  *
  * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if the array pointer
- * or value pointer is NULL, or ATLAS_ERROR_MEMORY if the internal storage
- * reallocation fails (the only resize failure reachable from this call site).
+ * or value pointer is NULL, ATLAS_ERROR_OVERFLOW if doubling the capacity
+ * exceeds the maximum representable capacity, or ATLAS_ERROR_MEMORY if
+ * the internal storage reallocation fails.
  */
 int atlas_array_void_push(AtlasArrayVoid *arr, const void *value);
 
@@ -201,8 +203,9 @@ int atlas_array_void_back(const AtlasArrayVoid *arr, void *out_value);
  * @param new_capacity Minimum capacity that the array should support.
  *
  * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if the array pointer
- * is NULL, or ATLAS_ERROR_MEMORY if the internal storage reallocation
- * fails (the only resize failure reachable from this call site).
+ * is NULL, ATLAS_ERROR_OVERFLOW if the requested capacity exceeds the
+ * maximum representable capacity, or ATLAS_ERROR_MEMORY if the internal
+ * storage reallocation fails.
  */
 int atlas_array_void_reserve(AtlasArrayVoid *arr, size_t new_capacity);
 
@@ -250,8 +253,9 @@ int atlas_array_void_shrink_to_fit(AtlasArrayVoid *arr);
  *
  * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if the array pointer
  * or value pointer is NULL, ATLAS_ERROR_BOUNDS if the index is out of
- * bounds, or ATLAS_ERROR_MEMORY if the internal storage reallocation
- * fails (the only resize failure reachable from this call site).
+ * bounds, ATLAS_ERROR_OVERFLOW if doubling the capacity exceeds the
+ * maximum representable capacity, or ATLAS_ERROR_MEMORY if the internal
+ * storage reallocation fails.
  */
 int atlas_array_void_insert(AtlasArrayVoid *arr, size_t index, const void *value);
 
@@ -369,7 +373,8 @@ int atlas_array_void_copy(const AtlasArrayVoid *src, AtlasArrayVoid *dest);
  * @param src Pointer to the source generic dynamic array.
  *
  * @return Pointer to the newly created copy on success, or NULL if the
- * source pointer is NULL or memory allocation fails.
+ * source pointer is NULL, the source capacity exceeds the maximum
+ * representable capacity, or memory allocation or copying fails.
  */
 AtlasArrayVoid *atlas_array_void_clone(const AtlasArrayVoid *src);
 
