@@ -30,8 +30,11 @@ struct atlas_array {
  * shrinking operations while preserving all stored
  * elements.
  *
- * Returns ATLAS_ERROR_NULL if the array is null, or
- * ATLAS_ERROR_INVALID_ARGUMENT if requested sizes violate boundaries.
+ * Returns ATLAS_ERROR_NULL if the array is null,
+ * ATLAS_ERROR_OVERFLOW if the requested capacity exceeds
+ * the maximum representable capacity, or
+ * ATLAS_ERROR_INVALID_ARGUMENT if the requested capacity
+ * is zero or smaller than the current logical size.
  * Returns ATLAS_ERROR_MEMORY if realloc fails.
  */
 static int atlas_array_resize(AtlasArray *arr, size_t new_capacity) {
@@ -121,8 +124,9 @@ void atlas_array_destroy(AtlasArray **ptr_atlas_array) {
 /*
  * Implementation of atlas_array_push:
  * Appends a value to the array. If the size reaches current capacity,
- * it uses the internal resize helper to double the capacity. Propagates
- * defensive status errors if the resize fails.
+ * it uses the internal resize helper to double the capacity.
+ * Returns ATLAS_ERROR_OVERFLOW if doubling the capacity would exceed
+ * the maximum representable capacity.
  */
 int atlas_array_push(AtlasArray *arr, int value) {
     if (!arr) {
@@ -349,7 +353,8 @@ int atlas_array_back(const AtlasArray *arr, int *out_value) {
  * Implementation of atlas_array_insert:
  * Inserts a new element at the specified index while preserving
  * the order of existing elements. Returns ATLAS_ERROR_BOUNDS if the
- * index is outside the allowed size range.
+ * index is outside the allowed size range, or ATLAS_ERROR_OVERFLOW
+ * if doubling the capacity would exceed the maximum representable capacity.
  */
 int atlas_array_insert(AtlasArray *arr, size_t index, int value) {
     if (!arr) {
