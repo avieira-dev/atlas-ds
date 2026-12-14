@@ -68,4 +68,12 @@
  */
 #define ATLAS_ERROR_INVALID_ARGUMENT (-7)
 
+/**
+ * @brief Arithmetic overflow error.
+ *
+ * Indicates that an arithmetic operation exceeded the maximum
+ * representable value of its data type.
+ */
+#define ATLAS_ERROR_OVERFLOW (-8)
+
 #endif
