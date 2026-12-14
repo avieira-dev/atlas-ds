@@ -61,7 +61,8 @@ void atlas_array_destroy(AtlasArray **ptr_atlas_array);
  * @param value Value to be inserted into the array.
  *
  * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if `arr` is NULL,
- * or a propagated allocation error if resizing fails.
+ * ATLAS_ERROR_OVERFLOW if the capacity increase exceeds the maximum
+ * representable capacity, or ATLAS_ERROR_MEMORY if memory reallocation fails.
  */
 int atlas_array_push(AtlasArray *arr, int value);
 
@@ -143,8 +144,10 @@ int atlas_array_pop(AtlasArray *arr, int *out_value);
  * @param arr Pointer to the AtlasArray instance.
  * @param new_capacity Minimum required capacity for the array.
  *
- * @return ATLAS_SUCCESS on success (including no-op cases), ATLAS_ERROR_NULL if `arr` is NULL,
- * or a propagated allocation error if resizing fails.
+ * @return ATLAS_SUCCESS on success (including no-op cases), ATLAS_ERROR_NULL
+ * if `arr` is NULL, ATLAS_ERROR_OVERFLOW if the requested capacity exceeds
+ * the maximum representable capacity, or ATLAS_ERROR_MEMORY if memory
+ * reallocation fails.
  */
 int atlas_array_reserve(AtlasArray *arr, size_t new_capacity);
 
@@ -229,7 +232,9 @@ int atlas_array_back(const AtlasArray *arr, int *out_value);
  * @param value Value to be inserted.
  *
  * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if `arr` is NULL,
- * ATLAS_ERROR_BOUNDS if the index is out of bounds, or a propagated error if resizing fails.
+ * ATLAS_ERROR_BOUNDS if the index is out of bounds, ATLAS_ERROR_OVERFLOW
+ * if the capacity increase exceeds the maximum representable capacity,
+ * or ATLAS_ERROR_MEMORY if memory reallocation fails.
  */
 int atlas_array_insert(AtlasArray *arr, size_t index, int value);
 
