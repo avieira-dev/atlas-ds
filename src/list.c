@@ -6,6 +6,7 @@
  * Licensed under the MIT License.
  */
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -39,17 +40,33 @@ struct atlas_list_node {
  * The provided value is copied into the node's internal storage using
  * the list element size defined by type_size.
  *
- * Returns NULL if node allocation fails.
+ * Returns ATLAS_ERROR_OVERFLOW if the total node size exceeds the
+ * maximum representable size.
+ * Returns ATLAS_ERROR_MEMORY if node allocation fails.
+ * Returns ATLAS_SUCCESS on successful node creation.
  */
-static AtlasListNode *atlas_list_create_node(const AtlasList *list, const void *value) {
+static int atlas_list_create_node(const AtlasList *list, const void *value, AtlasListNode **out_node) {
+    if (!out_node) {
+        return ATLAS_ERROR_NULL;
+    }
+
+    *out_node = NULL;
+
+    const size_t max_size = SIZE_MAX - sizeof(AtlasListNode);
+
+    if (list->type_size > max_size) {
+        return ATLAS_ERROR_OVERFLOW;
+    }
+
     AtlasListNode *node = malloc(sizeof(AtlasListNode) + list->type_size);
     if (!node) {
-        return NULL;
+        return ATLAS_ERROR_MEMORY;
     }
 
     memcpy(node->data, value, list->type_size);
+    *out_node = node;
 
-    return node;
+    return ATLAS_SUCCESS;
 }
 
 /*
@@ -111,7 +128,8 @@ static void atlas_list_free_nodes(const AtlasList *list) {
  * avoid leaving it in a partially copied state.
  *
  * Returns ATLAS_SUCCESS on success, or the underlying error code
- * returned by atlas_list_push_back().
+ * returned by atlas_list_push_back(), including ATLAS_ERROR_OVERFLOW
+ * and ATLAS_ERROR_MEMORY.
  */
 static int atlas_list_append_copy(AtlasList *destination, const AtlasList *source) {
     AtlasListNode *current_node = source->first_node;
@@ -201,19 +219,26 @@ int atlas_list_destroy(AtlasList **ptr_atlas_list) {
  * first node and becomes the new list head.
  *
  * Returns ATLAS_ERROR_NULL if the list or value pointer is
- * NULL, or ATLAS_ERROR_MEMORY if node allocation fails.
+ * NULL, ATLAS_ERROR_OVERFLOW if the node size or list size
+ * exceeds the maximum representable value, or the underlying
+ * node creation error.
  */
 int atlas_list_push_front(AtlasList *list, const void *value) {
     if (!list || !value) {
         return ATLAS_ERROR_NULL;
     }
 
-    AtlasListNode *node = atlas_list_create_node(list, value);
-    if (!node) {
-        return ATLAS_ERROR_MEMORY;
+    if (list->list_size == SIZE_MAX) {
+        return ATLAS_ERROR_OVERFLOW;
     }
 
-    if (list->list_size == 0){
+    AtlasListNode *node = NULL;
+    int result = atlas_list_create_node(list, value, &node);
+    if (result != ATLAS_SUCCESS) {
+        return result;
+    }
+
+    if (list->list_size == 0) {
         atlas_list_init_empty_list(list, node);
     } else {
         node->next_node = list->first_node;
@@ -236,16 +261,23 @@ int atlas_list_push_front(AtlasList *list, const void *value) {
  * last node and becomes the new list tail.
  *
  * Returns ATLAS_ERROR_NULL if the list or value pointer is
- * NULL, or ATLAS_ERROR_MEMORY if node allocation fails.
+ * NULL, ATLAS_ERROR_OVERFLOW if the node size or list size
+ * exceeds the maximum representable value, or the underlying
+ * node creation error.
  */
 int atlas_list_push_back(AtlasList *list, const void *value) {
     if (!list || !value) {
         return ATLAS_ERROR_NULL;
     }
 
-    AtlasListNode *node = atlas_list_create_node(list, value);
-    if (!node) {
-        return ATLAS_ERROR_MEMORY;
+    if (list->list_size == SIZE_MAX) {
+        return ATLAS_ERROR_OVERFLOW;
+    }
+
+    AtlasListNode *node = NULL;
+    int result = atlas_list_create_node(list, value, &node);
+    if (result != ATLAS_SUCCESS) {
+        return result;
     }
 
     if (list->list_size == 0) {
@@ -492,7 +524,9 @@ int atlas_list_back(const AtlasList *list, void *out_value) {
  *
  * Returns ATLAS_ERROR_NULL if the list or value pointer is NULL,
  * ATLAS_ERROR_BOUNDS if the specified index is outside the valid
- * range, or ATLAS_ERROR_MEMORY if node allocation fails.
+ * range, ATLAS_ERROR_OVERFLOW if the node size or list size
+ * exceeds the maximum representable value, or the underlying
+ * node creation error.
  */
 int atlas_list_insert(AtlasList *list, size_t index, const void *value) {
     if (!list || !value) {
@@ -503,6 +537,10 @@ int atlas_list_insert(AtlasList *list, size_t index, const void *value) {
         return ATLAS_ERROR_BOUNDS;
     }
 
+    if (list->list_size == SIZE_MAX) {
+        return ATLAS_ERROR_OVERFLOW;
+    }
+
     if (index == 0) {
         return atlas_list_push_front(list, value);
     }
@@ -511,9 +549,10 @@ int atlas_list_insert(AtlasList *list, size_t index, const void *value) {
         return atlas_list_push_back(list, value);
     }
         
-    AtlasListNode *new_node = atlas_list_create_node(list, value);
-    if (!new_node) {
-        return ATLAS_ERROR_MEMORY;
+    AtlasListNode *new_node = NULL;
+    int result = atlas_list_create_node(list, value, &new_node);
+    if (result != ATLAS_SUCCESS) {
+        return result;
     }
 
     AtlasListNode *before_ptr = atlas_list_get_node_at(list, index - 1);
@@ -655,9 +694,10 @@ int atlas_list_swap(const AtlasList *list, size_t index_a, size_t index_b) {
  * insertion error occurs, the destination list is cleared to ensure
  * consistency.
  *
- * Returns ATLAS_ERROR_NULL if either pointer is NULL, ATLAS_ERROR_TYPE
- * if element type sizes differ, or the underlying error code if node
- * allocation fails.
+ * Returns ATLAS_ERROR_NULL if either pointer is NULL,
+ * ATLAS_ERROR_TYPE if element type sizes differ, or the underlying
+ * insertion error, including ATLAS_ERROR_OVERFLOW and
+ * ATLAS_ERROR_MEMORY.
  */
 int atlas_list_copy(const AtlasList *source, AtlasList *destination) {
     if (!source || !destination) {
@@ -689,7 +729,8 @@ int atlas_list_copy(const AtlasList *source, AtlasList *destination) {
  *
  * Returns a pointer to the newly created linked list on success,
  * or NULL if the source pointer is NULL, list creation fails, or
- * any node allocation fails during copying.
+ * any allocation or insertion operation fails, including
+ * arithmetic overflow during node creation.
  */
 AtlasList *atlas_list_clone(const AtlasList *source) {
     if (!source) {
