@@ -6,12 +6,14 @@
  * Licensed under the MIT License.
  */
 
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
 #include "atlas/list.h"
 #include "atlas/status.h"
 #include "atlas/terminal.h"
-
-#include <stdio.h>
-#include <string.h>
 
 typedef struct {
     char name[255];
@@ -437,6 +439,49 @@ static int test_insert_invalid_index(void) {
     return 0;
 }
 
+static int test_insert_node_overflow(void) {
+    AtlasList *list = atlas_list_create(SIZE_MAX);
+
+    if (!list) {
+        return 1;
+    }
+
+    int value = 42;
+
+    if (atlas_list_push_front(list, &value) != ATLAS_ERROR_OVERFLOW) {
+        atlas_list_destroy(&list);
+        return 1;
+    }
+
+    if (atlas_list_push_back(list, &value) != ATLAS_ERROR_OVERFLOW) {
+        atlas_list_destroy(&list);
+        return 1;
+    }
+
+    if (atlas_list_insert(list, 0, &value) != ATLAS_ERROR_OVERFLOW) {
+        atlas_list_destroy(&list);
+        return 1;
+    }
+
+    size_t size;
+
+    if (atlas_list_size(list, &size) != ATLAS_SUCCESS) {
+        atlas_list_destroy(&list);
+        return 1;
+    }
+
+    if (size != 0) {
+        atlas_list_destroy(&list);
+        return 1;
+    }
+
+    if (atlas_list_destroy(&list) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
 static int test_pop_front(void) {
     AtlasList *list = atlas_list_create(sizeof(char));
 
@@ -604,7 +649,6 @@ static int test_pop_back(void) {
     return 0;
 }
 
-
 static int test_pop_empty(void) {
     AtlasList *list = atlas_list_create(sizeof(int));
 
@@ -631,7 +675,6 @@ static int test_pop_empty(void) {
     return 0;
 }
 
-
 static int test_front_back_empty(void) {
     AtlasList *list = atlas_list_create(sizeof(int));
 
@@ -657,7 +700,6 @@ static int test_front_back_empty(void) {
 
     return 0;
 }
-
 
 static int test_set(void) {
     AtlasList *list = atlas_list_create(sizeof(int));
@@ -712,7 +754,6 @@ static int test_set(void) {
     return 0;
 }
 
-
 static int test_get_set_invalid_index(void) {
     AtlasList *list = atlas_list_create(sizeof(int));
 
@@ -747,7 +788,6 @@ static int test_get_set_invalid_index(void) {
 
     return 0;
 }
-
 
 static int test_empty(void) {
     AtlasList *list = atlas_list_create(sizeof(int));
@@ -791,7 +831,6 @@ static int test_empty(void) {
 
     return 0;
 }
-
 
 static int test_erase_beginning(void) {
     AtlasList *list = atlas_list_create(sizeof(int));
@@ -851,7 +890,6 @@ static int test_erase_beginning(void) {
     return 0;
 }
 
-
 static int test_erase_middle(void) {
     AtlasList *list = atlas_list_create(sizeof(int));
 
@@ -910,7 +948,6 @@ static int test_erase_middle(void) {
     return 0;
 }
 
-
 static int test_erase_end(void) {
     AtlasList *list = atlas_list_create(sizeof(int));
 
@@ -968,7 +1005,6 @@ static int test_erase_end(void) {
 
     return 0;
 }
-
 
 static int test_erase_invalid_index(void) {
     AtlasList *list = atlas_list_create(sizeof(int));
@@ -1263,7 +1299,6 @@ static int test_swap(void) {
     return 0;
 }
 
-
 static int test_swap_same_index(void) {
     AtlasList *list = atlas_list_create(sizeof(int));
 
@@ -1325,7 +1360,6 @@ static int test_swap_same_index(void) {
     return 0;
 }
 
-
 static int test_swap_invalid_index(void) {
     AtlasList *list = atlas_list_create(sizeof(int));
 
@@ -1372,7 +1406,6 @@ static int test_swap_invalid_index(void) {
     return 0;
 }
 
-
 static int test_swap_single_element(void) {
     AtlasList *list = atlas_list_create(sizeof(int));
 
@@ -1410,7 +1443,6 @@ static int test_swap_single_element(void) {
 
     return 0;
 }
-
 
 static int test_swap_empty_list(void) {
     AtlasList *list = atlas_list_create(sizeof(int));
@@ -1660,7 +1692,6 @@ static int test_copy(void) {
     return 0;
 }
 
-
 static int test_copy_independence(void) {
     AtlasList *source = atlas_list_create(sizeof(int));
     AtlasList *destination = atlas_list_create(sizeof(int));
@@ -1727,7 +1758,6 @@ static int test_copy_independence(void) {
     return 0;
 }
 
-
 static int test_clone(void) {
     AtlasList *source = atlas_list_create(sizeof(int));
 
@@ -1786,7 +1816,6 @@ static int test_clone(void) {
 
     return 0;
 }
-
 
 static int test_clone_independence(void) {
     AtlasList *source = atlas_list_create(sizeof(int));
@@ -2110,6 +2139,21 @@ static int test_contains_null(void) {
     return 0;
 }
 
+// ======================================================
+// Main
+// ======================================================
+
+#define RUN_TEST(test_function, description)                     \
+    do {                                                          \
+        if (test_function()) {                                    \
+            printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " %s\n", \
+                   description);                                 \
+            return 1;                                             \
+        }                                                         \
+        printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " %s\n",   \
+               description);                                     \
+    } while (0)
+
 int main(void) {
     printf("\n" COLOR_BOLD_BLUE "╭────────────────────────────────────────────────────────╮" COLOR_RESET "\n");
     printf(COLOR_BOLD_BLUE "│" COLOR_RESET "                  AtlasDS - List Tests                  " COLOR_BOLD_BLUE "│" COLOR_RESET "\n");
@@ -2117,344 +2161,147 @@ int main(void) {
 
     printf(COLOR_YELLOW "ℹ " COLOR_RESET "Starting AtlasDS list tests...\n\n");
 
-    // =========================================================
+    // ======================================================
     // Lifecycle
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Lifecycle" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_create_destroy()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Create/Destroy operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Create/Destroy operation\n");
+    RUN_TEST(test_create_destroy, "Create/Destroy operation");
+    RUN_TEST(test_create_invalid_type_size, "Type size validation");
+    RUN_TEST(test_destroy_null, "NULL destroy validation");
 
-    if (test_create_invalid_type_size()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Type size validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Type size validation\n");
+    printf("\n");
 
-    if (test_destroy_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL destroy validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL destroy validation\n\n");
-
-
-    // =========================================================
+    // ======================================================
     // Insertion
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Insertion" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_push_front()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Push front operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Push front operation\n");
+    RUN_TEST(test_push_front, "Push front operation");
+    RUN_TEST(test_push_back, "Push back operation");
+    RUN_TEST(test_insert_at_beginning, "Insert at beginning operation");
+    RUN_TEST(test_insert_middle, "Insert middle operation");
+    RUN_TEST(test_insert_end, "Insert end operation");
+    RUN_TEST(test_insert_invalid_index, "Insert invalid index validation");
+    RUN_TEST(test_insert_node_overflow, "Node allocation overflow validation");
 
-    if (test_push_back()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Push back operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Push back operation\n");
+    printf("\n");
 
-    if (test_insert_at_beginning()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Insert at beginning operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Insert at beginning operation\n");
-
-    if (test_insert_middle()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Insert middle operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Insert middle operation\n");
-
-    if (test_insert_end()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Insert end operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Insert end operation\n");
-
-    if (test_insert_invalid_index()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Insert invalid index validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Insert invalid index validation\n\n");
-
-
-    // =========================================================
+    // ======================================================
     // Access
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Access" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_set()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Set operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Set operation\n");
+    RUN_TEST(test_set, "Set operation");
+    RUN_TEST(test_empty, "Empty check");
+    RUN_TEST(test_get_set_invalid_index, "Get/Set bounds validation");
 
-    if (test_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Empty check\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Empty check\n");
+    printf("\n");
 
-    if (test_get_set_invalid_index()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Get/Set bounds validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Get/Set bounds validation\n\n");
-
-
-    // =========================================================
+    // ======================================================
     // Search
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Search" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_find()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Find operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Find operation\n");
+    RUN_TEST(test_find, "Find operation");
+    RUN_TEST(test_find_not_found, "Find not found validation");
+    RUN_TEST(test_find_empty_list, "Find on empty list validation");
+    RUN_TEST(test_find_null, "Find NULL validation");
+    RUN_TEST(test_contains, "Contains operation");
+    RUN_TEST(test_contains_not_found, "Contains not found validation");
+    RUN_TEST(test_contains_empty_list, "Contains on empty list validation");
+    RUN_TEST(test_contains_null, "Contains NULL validation");
 
-    if (test_find_not_found()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Find not found validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Find not found validation\n");
+    printf("\n");
 
-    if (test_find_empty_list()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Find on empty list validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Find on empty list validation\n");
-
-    if (test_find_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Find NULL validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Find NULL validation\n");
-
-    if (test_contains()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Contains operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Contains operation\n");
-
-    if (test_contains_not_found()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Contains not found validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Contains not found validation\n");
-
-    if (test_contains_empty_list()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Contains on empty list validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Contains on empty list validation\n");
-
-    if (test_contains_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Contains NULL validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Contains NULL validation\n\n");
-
-
-    // =========================================================
+    // ======================================================
     // Swap
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Swap" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_swap()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Swap operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Swap operation\n");
+    RUN_TEST(test_swap, "Swap operation");
+    RUN_TEST(test_swap_same_index, "Swap same index validation");
+    RUN_TEST(test_swap_invalid_index, "Swap invalid index validation");
+    RUN_TEST(test_swap_single_element, "Swap on single-element list");
+    RUN_TEST(test_swap_empty_list, "Swap on empty list validation");
 
-    if (test_swap_same_index()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Swap same index validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Swap same index validation\n");
+    printf("\n");
 
-    if (test_swap_invalid_index()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Swap invalid index validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Swap invalid index validation\n");
-
-    if (test_swap_single_element()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Swap on single-element list\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Swap on single-element list\n");
-
-    if (test_swap_empty_list()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Swap on empty list validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Swap on empty list validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Reverse
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Reverse" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_reverse()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Reverse operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Reverse operation\n");
+    RUN_TEST(test_reverse, "Reverse operation");
+    RUN_TEST(test_reverse_single_element, "Reverse single-element list");
+    RUN_TEST(test_reverse_empty_list, "Reverse on empty list validation");
+    RUN_TEST(test_reverse_null_list, "Reverse NULL validation");
 
-    if (test_reverse_single_element()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Reverse single-element list\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Reverse single-element list\n");
+    printf("\n");
 
-    if (test_reverse_empty_list()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Reverse on empty list validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Reverse on empty list validation\n");
-
-    if (test_reverse_null_list()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Reverse NULL validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Reverse NULL validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Removal
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Removal" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_pop_front()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop front operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop front operation\n");
+    RUN_TEST(test_pop_front, "Pop front operation");
+    RUN_TEST(test_pop_back, "Pop back operation");
+    RUN_TEST(test_pop_empty, "Pop on empty list validation");
+    RUN_TEST(test_front_back_empty, "Front/Back on empty list validation");
+    RUN_TEST(test_erase_beginning, "Erase at beginning operation");
+    RUN_TEST(test_erase_middle, "Erase middle operation");
+    RUN_TEST(test_erase_end, "Erase end operation");
+    RUN_TEST(test_erase_invalid_index, "Erase invalid index validation");
 
-    if (test_pop_back()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop back operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop back operation\n");
+    printf("\n");
 
-    if (test_pop_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop on empty list validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop on empty list validation\n");
-
-    if (test_front_back_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Front/Back on empty list validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Front/Back on empty list validation\n");
-
-    if (test_erase_beginning()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Erase at beginning operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Erase at beginning operation\n");
-
-    if (test_erase_middle()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Erase middle operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Erase middle operation\n");
-
-    if (test_erase_end()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Erase end operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Erase end operation\n");
-
-    if (test_erase_invalid_index()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Erase invalid index validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Erase invalid index validation\n\n");
-
-
-    // =========================================================
+    // ======================================================
     // Clear
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Clear" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_clear_empty_list()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Clear operation on empty list\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Clear operation on empty list\n");
+    RUN_TEST(test_clear_empty_list, "Clear operation on empty list");
+    RUN_TEST(test_clear_single_element, "Clear operation on single-element list");
+    RUN_TEST(test_clear_multiple_elements, "Clear operation on multi-element list");
+    RUN_TEST(test_clear_reuse_list, "List reuse after clear");
+    RUN_TEST(test_clear_null_list, "Clear NULL validation");
 
-    if (test_clear_single_element()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Clear operation on single-element list\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Clear operation on single-element list\n");
+    printf("\n");
 
-    if (test_clear_multiple_elements()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Clear operation on multi-element list\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Clear operation on multi-element list\n");
-
-    if (test_clear_reuse_list()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " List reuse after clear\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " List reuse after clear\n");
-
-    if (test_clear_null_list()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Clear NULL validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Clear NULL validation\n\n");
-
-
-    // =========================================================
+    // ======================================================
     // Copy and Clone
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Copy and Clone" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_copy()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Copy operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Copy operation\n");
+    RUN_TEST(test_copy, "Copy operation");
+    RUN_TEST(test_copy_independence, "Copy independence validation");
+    RUN_TEST(test_clone, "Clone operation");
+    RUN_TEST(test_clone_independence, "Clone independence validation");
 
-    if (test_copy_independence()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Copy independence validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Copy independence validation\n");
-
-    if (test_clone()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Clone operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Clone operation\n");
-
-    if (test_clone_independence()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Clone independence validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Clone independence validation\n\n");
+    printf("\n");
 
     printf(COLOR_BOLD_CYAN "════════════════════════════════════════════════════════\n" COLOR_RESET "\n");
     printf(COLOR_BOLD_GREEN " ✔ SUCCESS:" COLOR_RESET " All tests were completed successfully.\n\n");
 
     return 0;
 }
+
+#undef RUN_TEST
