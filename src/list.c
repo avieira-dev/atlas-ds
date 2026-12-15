@@ -63,7 +63,9 @@ static int atlas_list_create_node(const AtlasList *list, const void *value, Atla
         return ATLAS_ERROR_MEMORY;
     }
 
+    node->next_node = NULL;
     memcpy(node->data, value, list->type_size);
+
     *out_node = node;
 
     return ATLAS_SUCCESS;
