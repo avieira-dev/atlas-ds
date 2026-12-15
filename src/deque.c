@@ -79,8 +79,9 @@ static int atlas_deque_create_element(const AtlasDeque *deque, const void *value
         return ATLAS_ERROR_MEMORY;
     }
 
-    memcpy(element->data, value, deque->type_size);
     element->previous_element = element->next_element = NULL;
+    memcpy(element->data, value, deque->type_size);
+
     *out_element = element;
 
     return ATLAS_SUCCESS;
@@ -184,11 +185,8 @@ int atlas_deque_push_front(AtlasDeque *deque, const void *value) {
         return result;
     }
 
-    element->previous_element = NULL;
-
     if (deque->deque_size == 0) {
         deque->front_element = deque->back_element = element;
-        element->next_element = NULL;
     } else {
         element->next_element = deque->front_element;
         deque->front_element->previous_element = element;
@@ -233,17 +231,14 @@ int atlas_deque_push_back(AtlasDeque *deque, const void *value) {
         return result;
     }
 
-    element->next_element = NULL;
-
     if (deque->deque_size == 0) {
-        element->previous_element = NULL;
         deque->front_element = deque->back_element = element;
     } else {
         deque->back_element->next_element = element;
         element->previous_element = deque->back_element;
         deque->back_element = element;
     }
-    
+
     deque->deque_size++;
 
     return ATLAS_SUCCESS;
