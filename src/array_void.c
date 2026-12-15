@@ -45,9 +45,9 @@ static int atlas_array_void_resize(AtlasArrayVoid *arr, size_t new_capacity) {
         return ATLAS_ERROR_NULL;
     }
 
-    const size_t MAX_CAPACITY = SIZE_MAX / arr->type_size;
+    const size_t max_capacity = SIZE_MAX / arr->type_size;
 
-    if (new_capacity > MAX_CAPACITY) {
+    if (new_capacity > max_capacity) {
         return ATLAS_ERROR_OVERFLOW;
     }
 
@@ -105,12 +105,12 @@ AtlasArrayVoid *atlas_array_void_create(size_t type_size, size_t initial_capacit
         return NULL;
     }
 
-    const size_t MAX_CAPACITY = SIZE_MAX / type_size;
+    const size_t max_capacity = SIZE_MAX / type_size;
 
-    if (initial_capacity > MAX_CAPACITY) {
+    if (initial_capacity > max_capacity) {
         return NULL;
     }
- 
+
     AtlasArrayVoid *array = malloc(sizeof(struct atlas_array_void));
     if (!array) {
         return NULL;
@@ -175,9 +175,9 @@ int atlas_array_void_push(AtlasArrayVoid *arr, const void *value) {
     }
 
     if (atlas_array_void_full(arr)) {
-        const size_t MAX_CAPACITY = SIZE_MAX / arr->type_size;
+        const size_t max_capacity = SIZE_MAX / arr->type_size;
 
-        if (arr->capacity > (MAX_CAPACITY / 2)) {
+        if (arr->capacity > (max_capacity / 2)) {
             return ATLAS_ERROR_OVERFLOW;
         }
 
@@ -455,9 +455,9 @@ int atlas_array_void_insert(AtlasArrayVoid *arr, size_t index, const void *value
     }
 
     if (atlas_array_void_full(arr)) {
-        const size_t MAX_CAPACITY = SIZE_MAX / arr->type_size;
+        const size_t max_capacity = SIZE_MAX / arr->type_size;
 
-        if (arr->capacity > (MAX_CAPACITY / 2)) {
+        if (arr->capacity > (max_capacity / 2)) {
             return ATLAS_ERROR_OVERFLOW;
         }
 
@@ -607,7 +607,7 @@ int atlas_array_void_swap(AtlasArrayVoid *arr, size_t index_a, size_t index_b) {
     if (!temp) {
         return ATLAS_ERROR_MEMORY;
     }
-    
+
     memcpy(temp, element_a_ptr, arr->type_size);
     memcpy(element_a_ptr, element_b_ptr, arr->type_size);
     memcpy(element_b_ptr, temp, arr->type_size);
