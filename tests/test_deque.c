@@ -1,4 +1,3 @@
-
 /*
  * AtlasDS
  * Deque Tests
@@ -9,15 +8,12 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 
 #include "atlas/deque.h"
 #include "atlas/status.h"
 #include "atlas/terminal.h"
-
-// ======================================================
-// Lifecycle
-// ======================================================
 
 static int test_create_destroy(void) {
     AtlasDeque *deque = atlas_deque_create(sizeof(int));
@@ -59,10 +55,6 @@ static int test_destroy_null(void) {
 
     return 0;
 }
-
-// ======================================================
-// Insertion
-// ======================================================
 
 static int test_push_front_empty(void) {
     AtlasDeque *deque = atlas_deque_create(sizeof(int));
@@ -171,6 +163,40 @@ static int test_push_front_null(void) {
     return 0;
 }
 
+static int test_push_front_allocation_overflow(void) {
+    AtlasDeque *deque = atlas_deque_create(SIZE_MAX);
+    if (!deque) {
+        return 1;
+    }
+
+    int value = 42;
+    size_t deque_size = 99;
+    bool is_empty = false;
+
+    if (atlas_deque_push_front(deque, &value) != ATLAS_ERROR_OVERFLOW) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_size(deque, &deque_size) != ATLAS_SUCCESS ||
+        deque_size != 0) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_empty(deque, &is_empty) != ATLAS_SUCCESS ||
+        !is_empty) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
 static int test_push_back_empty(void) {
     AtlasDeque *deque = atlas_deque_create(sizeof(int));
     if (!deque) {
@@ -267,6 +293,40 @@ static int test_push_back_null(void) {
     }
 
     if (atlas_deque_push_back(deque, NULL) != ATLAS_ERROR_NULL) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_destroy(&deque) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_push_back_allocation_overflow(void) {
+    AtlasDeque *deque = atlas_deque_create(SIZE_MAX);
+    if (!deque) {
+        return 1;
+    }
+
+    int value = 42;
+    size_t deque_size = 99;
+    bool is_empty = false;
+
+    if (atlas_deque_push_back(deque, &value) != ATLAS_ERROR_OVERFLOW) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_size(deque, &deque_size) != ATLAS_SUCCESS ||
+        deque_size != 0) {
+        atlas_deque_destroy(&deque);
+        return 1;
+    }
+
+    if (atlas_deque_empty(deque, &is_empty) != ATLAS_SUCCESS ||
+        !is_empty) {
         atlas_deque_destroy(&deque);
         return 1;
     }
@@ -389,10 +449,6 @@ static int test_push_generic_struct(void) {
 
     return 0;
 }
-
-// ======================================================
-// Removal
-// ======================================================
 
 static int test_pop_front_empty(void) {
     AtlasDeque *deque = atlas_deque_create(sizeof(int));
@@ -694,10 +750,6 @@ static int test_operations_alternating(void) {
     return 0;
 }
 
-// ======================================================
-// Query
-// ======================================================
-
 static int test_front_empty(void) {
     AtlasDeque *deque = atlas_deque_create(sizeof(int));
     if (!deque) {
@@ -742,7 +794,7 @@ static int test_front_multiple(void) {
         return 1;
     }
 
-    // Verify that querying the front does not remove the element.
+    // Verify that querying the front does not remove the element
     if (atlas_deque_pop_front(deque, &out_value) != ATLAS_SUCCESS ||
         out_value != first) {
         atlas_deque_destroy(&deque);
@@ -825,7 +877,7 @@ static int test_back_multiple(void) {
         return 1;
     }
 
-    // Verify that querying the back does not remove the element.
+    // Verify that querying the back does not remove the element
     if (atlas_deque_pop_back(deque, &out_value) != ATLAS_SUCCESS ||
         out_value != third) {
         atlas_deque_destroy(&deque);
@@ -875,7 +927,7 @@ static int test_size_states(void) {
     int out_value = 0;
     size_t deque_size = 99;
 
-    // Empty deque.
+    // Empty deque
     if (atlas_deque_size(deque, &deque_size) != ATLAS_SUCCESS ||
         deque_size != 0) {
         atlas_deque_destroy(&deque);
@@ -888,7 +940,7 @@ static int test_size_states(void) {
         return 1;
     }
 
-    // Deque with multiple elements.
+    // Deque with multiple elements
     if (atlas_deque_size(deque, &deque_size) != ATLAS_SUCCESS ||
         deque_size != 2) {
         atlas_deque_destroy(&deque);
@@ -900,7 +952,7 @@ static int test_size_states(void) {
         return 1;
     }
 
-    // Deque after removing an element.
+    // Deque after removing an element
     if (atlas_deque_size(deque, &deque_size) != ATLAS_SUCCESS ||
         deque_size != 1) {
         atlas_deque_destroy(&deque);
@@ -912,7 +964,7 @@ static int test_size_states(void) {
         return 1;
     }
 
-    // Deque after removing all elements.
+    // Deque after removing all elements
     if (atlas_deque_size(deque, &deque_size) != ATLAS_SUCCESS ||
         deque_size != 0) {
         atlas_deque_destroy(&deque);
@@ -960,7 +1012,7 @@ static int test_empty_states(void) {
     int value = 42;
     bool is_empty = false;
 
-    // Newly created deque.
+    // Newly created deque
     if (atlas_deque_empty(deque, &is_empty) != ATLAS_SUCCESS ||
         !is_empty) {
         atlas_deque_destroy(&deque);
@@ -972,7 +1024,7 @@ static int test_empty_states(void) {
         return 1;
     }
 
-    // Deque containing an element.
+    // Deque containing an element
     if (atlas_deque_empty(deque, &is_empty) != ATLAS_SUCCESS ||
         is_empty) {
         atlas_deque_destroy(&deque);
@@ -984,7 +1036,7 @@ static int test_empty_states(void) {
         return 1;
     }
 
-    // Deque after removing its last element.
+    // Deque after removing its last element
     if (atlas_deque_empty(deque, &is_empty) != ATLAS_SUCCESS ||
         !is_empty) {
         atlas_deque_destroy(&deque);
@@ -1022,10 +1074,6 @@ static int test_empty_null(void) {
 
     return 0;
 }
-
-// ======================================================
-// Clear
-// ======================================================
 
 static int test_clear_empty(void) {
     AtlasDeque *deque = atlas_deque_create(sizeof(int));
@@ -1125,7 +1173,7 @@ static int test_clear_multiple_and_reuse(void) {
         return 1;
     }
 
-    // Verify that all elements were removed.
+    // Verify that all elements were removed
     if (atlas_deque_size(deque, &deque_size) != ATLAS_SUCCESS ||
         deque_size != 0) {
         atlas_deque_destroy(&deque);
@@ -1138,7 +1186,7 @@ static int test_clear_multiple_and_reuse(void) {
         return 1;
     }
 
-    // Verify that the cleared deque can be reused.
+    // Verify that the cleared deque can be reused
     if (atlas_deque_push_back(deque, &new_value) != ATLAS_SUCCESS) {
         atlas_deque_destroy(&deque);
         return 1;
@@ -1156,7 +1204,7 @@ static int test_clear_multiple_and_reuse(void) {
         return 1;
     }
 
-    // Clearing an already empty deque must also succeed.
+    // Clearing an already empty deque must also succeed
     if (atlas_deque_clear(deque) != ATLAS_SUCCESS) {
         atlas_deque_destroy(&deque);
         return 1;
@@ -1222,9 +1270,11 @@ int main(void) {
     RUN_TEST(test_push_front_empty, "Push front into empty deque");
     RUN_TEST(test_push_front_multiple, "Push front multiple elements");
     RUN_TEST(test_push_front_null, "NULL push front validation");
+    RUN_TEST(test_push_front_allocation_overflow, "Push front allocation size overflow");
     RUN_TEST(test_push_back_empty, "Push back into empty deque");
     RUN_TEST(test_push_back_multiple, "Push back multiple elements");
     RUN_TEST(test_push_back_null, "NULL push back validation");
+    RUN_TEST(test_push_back_allocation_overflow, "Push back allocation size overflow");
     RUN_TEST(test_push_alternating, "Alternating insertion operations");
     RUN_TEST(test_push_generic_struct, "Generic struct storage and retrieval");
 
