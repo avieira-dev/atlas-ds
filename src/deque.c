@@ -6,6 +6,7 @@
  * Licensed under the MIT License.
  */
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -58,21 +59,31 @@ static void atlas_deque_free_elements(const AtlasDeque *deque) {
  * Allocates enough memory to store the element metadata and its
  * associated value using a flexible array member.
  *
- * Copies the provided value into the element's internal byte storage
- * according to the element size configured in the deque.
+ * Initializes the element's previous and next pointers to NULL and
+ * copies the provided value into its internal byte storage according
+ * to the element size configured in the deque.
  *
- * Returns a pointer to the newly allocated element on success,
- * or NULL if memory allocation fails.
+ * Returns ATLAS_SUCCESS on success,
+ * ATLAS_ERROR_OVERFLOW if the allocation size calculation overflows,
+ * or ATLAS_ERROR_MEMORY if memory allocation fails.
  */
-static AtlasDequeElement *atlas_deque_create_element(const AtlasDeque *deque, const void *value) {
+static int atlas_deque_create_element(const AtlasDeque *deque, const void *value, AtlasDequeElement **out_element) {
+    const size_t max_size = SIZE_MAX - sizeof(AtlasDequeElement);
+
+    if (deque->type_size > max_size) {
+        return ATLAS_ERROR_OVERFLOW;
+    }
+
     AtlasDequeElement *element = malloc(sizeof(*element) + deque->type_size);
     if (!element) {
-        return NULL;
+        return ATLAS_ERROR_MEMORY;
     }
 
     memcpy(element->data, value, deque->type_size);
+    element->previous_element = element->next_element = NULL;
+    *out_element = element;
 
-    return element;
+    return ATLAS_SUCCESS;
 }
 
 // =====================
@@ -145,8 +156,7 @@ int atlas_deque_destroy(AtlasDeque **ptr_atlas_deque) {
  *
  * Creates a new element and inserts it at the front of the deque.
  *
- * Initializes the new element's previous pointer to NULL and
- * establishes the required links between the new element and
+ * Establishes the required links between the new element and
  * the current front element.
  *
  * If the deque is empty, both front and back pointers are updated
@@ -154,7 +164,9 @@ int atlas_deque_destroy(AtlasDeque **ptr_atlas_deque) {
  *
  * Updates the deque size after successfully inserting the element.
  *
- * Returns ATLAS_ERROR_NULL if the deque or value is NULL, or
+ * Returns ATLAS_ERROR_NULL if the deque or value is NULL,
+ * ATLAS_ERROR_OVERFLOW if the deque size or allocation size
+ * calculation exceeds the maximum representable value, or
  * ATLAS_ERROR_MEMORY if memory allocation fails.
  */
 int atlas_deque_push_front(AtlasDeque *deque, const void *value) {
@@ -162,9 +174,14 @@ int atlas_deque_push_front(AtlasDeque *deque, const void *value) {
         return ATLAS_ERROR_NULL;
     }
 
-    AtlasDequeElement *element = atlas_deque_create_element(deque, value);
-    if (!element) {
-        return ATLAS_ERROR_MEMORY;
+    if (deque->deque_size == SIZE_MAX) {
+        return ATLAS_ERROR_OVERFLOW;
+    }
+
+    AtlasDequeElement *element = NULL;
+    int result = atlas_deque_create_element(deque, value, &element);
+    if (result != ATLAS_SUCCESS) {
+        return result;
     }
 
     element->previous_element = NULL;
@@ -177,19 +194,18 @@ int atlas_deque_push_front(AtlasDeque *deque, const void *value) {
         deque->front_element->previous_element = element;
         deque->front_element = element;
     }
-    
+
     deque->deque_size++;
+
     return ATLAS_SUCCESS;
 }
-
 
 /**
  * Implementation of atlas_deque_push_back:
  *
  * Creates a new element and inserts it at the back of the deque.
  *
- * Initializes the new element's next pointer to NULL and
- * establishes the required links between the current back
+ * Establishes the required links between the current back
  * element and the new element.
  *
  * If the deque is empty, both front and back pointers are updated
@@ -197,18 +213,24 @@ int atlas_deque_push_front(AtlasDeque *deque, const void *value) {
  *
  * Updates the deque size after successfully inserting the element.
  *
- * Returns ATLAS_ERROR_NULL if the deque or value is NULL, or
+ * Returns ATLAS_ERROR_NULL if the deque or value is NULL,
+ * ATLAS_ERROR_OVERFLOW if the deque size or allocation size
+ * calculation exceeds the maximum representable value, or
  * ATLAS_ERROR_MEMORY if memory allocation fails.
  */
-
 int atlas_deque_push_back(AtlasDeque *deque, const void *value) {
     if (!deque || !value) {
         return ATLAS_ERROR_NULL;
     }
 
-    AtlasDequeElement *element = atlas_deque_create_element(deque, value);
-    if (!element) {
-        return ATLAS_ERROR_MEMORY;
+    if (deque->deque_size == SIZE_MAX) {
+        return ATLAS_ERROR_OVERFLOW;
+    }
+
+    AtlasDequeElement *element = NULL;
+    int result = atlas_deque_create_element(deque, value, &element);
+    if (result != ATLAS_SUCCESS) {
+        return result;
     }
 
     element->next_element = NULL;
@@ -223,6 +245,7 @@ int atlas_deque_push_back(AtlasDeque *deque, const void *value) {
     }
     
     deque->deque_size++;
+
     return ATLAS_SUCCESS;
 }
 
@@ -268,7 +291,6 @@ int atlas_deque_pop_front(AtlasDeque *deque, void *out_value) {
 
     return ATLAS_SUCCESS;
 }
-
 
 /**
  * Implementation of atlas_deque_pop_back:
