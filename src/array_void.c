@@ -6,6 +6,7 @@
  * Licensed under the MIT License.
  */
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -29,10 +30,12 @@ struct atlas_array_void {
  * shrinking operations while preserving all stored
  * elements.
  *
- * Can return ATLAS_ERROR_NULL if the array pointer is NULL,
- * ATLAS_ERROR_INVALID_ARGUMENT if new_capacity is 0 or smaller
- * than the current logical size, or ATLAS_ERROR_MEMORY if the
- * underlying reallocation fails.
+ * Returns ATLAS_ERROR_NULL if the array pointer is NULL,
+ * ATLAS_ERROR_OVERFLOW if the requested capacity exceeds
+ * the maximum representable allocation size, or
+ * ATLAS_ERROR_INVALID_ARGUMENT if new_capacity is zero
+ * or smaller than the current logical size.
+ * Returns ATLAS_ERROR_MEMORY if the underlying reallocation fails.
  *
  * If the requested capacity matches the current one, the function
  * performs no operation and returns ATLAS_SUCCESS.
@@ -40,6 +43,12 @@ struct atlas_array_void {
 static int atlas_array_void_resize(AtlasArrayVoid *arr, size_t new_capacity) {
     if (!arr) {
         return ATLAS_ERROR_NULL;
+    }
+
+    const size_t max_capacity = SIZE_MAX / arr->type_size;
+
+    if (new_capacity > max_capacity) {
+        return ATLAS_ERROR_OVERFLOW;
     }
 
     if (new_capacity == 0 || new_capacity < arr->size) {
@@ -87,16 +96,22 @@ static bool atlas_array_void_full(const AtlasArrayVoid *arr) {
  * Allocates memory for both the control structure and the underlying generic
  * data buffer. Sets the array metadata and initializes the internal
  * storage using the requested capacity or the minimum supported
- * capacity when none is specified. Returns NULL if type_size is 0 or
- * if either allocation fails.
+ * capacity when none is specified. Returns NULL if type_size is 0,
+ * the requested capacity exceeds the maximum representable capacity,
+ * or either allocation fails.
  */
 AtlasArrayVoid *atlas_array_void_create(size_t type_size, size_t initial_capacity) {
     if (type_size == 0) {
         return NULL;
     }
 
-    AtlasArrayVoid *array = malloc(sizeof(struct atlas_array_void));
+    const size_t max_capacity = SIZE_MAX / type_size;
 
+    if (initial_capacity > max_capacity) {
+        return NULL;
+    }
+
+    AtlasArrayVoid *array = malloc(sizeof(struct atlas_array_void));
     if (!array) {
         return NULL;
     }
@@ -104,6 +119,7 @@ AtlasArrayVoid *atlas_array_void_create(size_t type_size, size_t initial_capacit
     array->type_size = type_size;
     array->capacity = initial_capacity == 0 ? ATLAS_ARRAY_VOID_STANDARD_CAPACITY : initial_capacity;
     array->size = 0;
+    array->data = NULL;
 
     void *ptr_data = malloc(array->type_size * array->capacity);
     if (!ptr_data) {
@@ -149,8 +165,9 @@ int atlas_array_void_destroy(AtlasArrayVoid **ptr_atlas_array_void) {
  * to the end of the array. Automatically expands the internal storage when
  * the current capacity is exhausted, then copies the element bytes into the
  * correct position and updates the array size. Returns ATLAS_ERROR_NULL if
- * either pointer is NULL, or ATLAS_ERROR_MEMORY if the internal resize
- * fails to reallocate storage.
+ * either pointer is NULL, ATLAS_ERROR_OVERFLOW if doubling the capacity
+ * exceeds the maximum representable capacity, or ATLAS_ERROR_MEMORY if
+ * the internal resize fails to reallocate storage.
  */
 int atlas_array_void_push(AtlasArrayVoid *arr, const void *value) {
     if (!arr || !value) {
@@ -158,6 +175,12 @@ int atlas_array_void_push(AtlasArrayVoid *arr, const void *value) {
     }
 
     if (atlas_array_void_full(arr)) {
+        const size_t max_capacity = SIZE_MAX / arr->type_size;
+
+        if (arr->capacity > (max_capacity / 2)) {
+            return ATLAS_ERROR_OVERFLOW;
+        }
+
         size_t new_capacity = arr->capacity * 2;
 
         int status = atlas_array_void_resize(arr, new_capacity);
@@ -346,8 +369,10 @@ int atlas_array_void_back(const AtlasArrayVoid *arr, void *out_value) {
  * storage capacity. If the requested capacity is
  * less than or equal to the current capacity,
  * no reallocation is performed. Returns ATLAS_ERROR_NULL
- * if the array pointer is NULL, or ATLAS_ERROR_MEMORY if
- * the internal resize fails to reallocate storage.
+ * if the array pointer is NULL, ATLAS_ERROR_OVERFLOW if
+ * the requested capacity exceeds the maximum representable
+ * capacity, or ATLAS_ERROR_MEMORY if the internal resize
+ * fails to reallocate storage.
  */
 int atlas_array_void_reserve(AtlasArrayVoid *arr, size_t new_capacity) {
     if (!arr) {
@@ -415,8 +440,10 @@ int atlas_array_void_shrink_to_fit(AtlasArrayVoid *arr) {
  * the new element into the requested position, and
  * updates the logical size. Returns ATLAS_ERROR_NULL if
  * either pointer is NULL, ATLAS_ERROR_BOUNDS if the index
- * is out of range, or ATLAS_ERROR_MEMORY if the internal
- * resize fails to reallocate storage.
+ * is out of range, ATLAS_ERROR_OVERFLOW if doubling the
+ * capacity exceeds the maximum representable capacity,
+ * or ATLAS_ERROR_MEMORY if the internal resize fails to
+ * reallocate storage.
  */
 int atlas_array_void_insert(AtlasArrayVoid *arr, size_t index, const void *value) {
     if (!arr || !value) {
@@ -428,6 +455,12 @@ int atlas_array_void_insert(AtlasArrayVoid *arr, size_t index, const void *value
     }
 
     if (atlas_array_void_full(arr)) {
+        const size_t max_capacity = SIZE_MAX / arr->type_size;
+
+        if (arr->capacity > (max_capacity / 2)) {
+            return ATLAS_ERROR_OVERFLOW;
+        }
+
         size_t new_capacity = arr->capacity * 2;
 
         int status = atlas_array_void_resize(arr, new_capacity);
@@ -471,12 +504,10 @@ int atlas_array_void_erase(AtlasArrayVoid *arr, size_t index) {
         return ATLAS_ERROR_BOUNDS;
     }
 
-    if (index <= arr->size - 2) {
-        for (size_t i = index; i < arr->size - 1; i++) {
-            void *destination_ptr = atlas_array_void_get_element_ptr(arr, i);
-            void *origin_ptr = atlas_array_void_get_element_ptr(arr, i + 1);
-            memcpy(destination_ptr, origin_ptr, arr->type_size);
-        }
+    for (size_t i = index; i < arr->size - 1; i++) {
+        void *destination_ptr = atlas_array_void_get_element_ptr(arr, i);
+        void *origin_ptr = atlas_array_void_get_element_ptr(arr, i + 1);
+        memcpy(destination_ptr, origin_ptr, arr->type_size);
     }
 
     arr->size--;
@@ -576,7 +607,7 @@ int atlas_array_void_swap(AtlasArrayVoid *arr, size_t index_a, size_t index_b) {
     if (!temp) {
         return ATLAS_ERROR_MEMORY;
     }
-    
+
     memcpy(temp, element_a_ptr, arr->type_size);
     memcpy(element_a_ptr, element_b_ptr, arr->type_size);
     memcpy(element_b_ptr, temp, arr->type_size);
@@ -631,8 +662,9 @@ int atlas_array_void_copy(const AtlasArrayVoid *src, AtlasArrayVoid *dest) {
  * size and capacity, copies all stored elements
  * into the new array, and releases allocated
  * resources if the copy operation fails. Returns
- * NULL if the source pointer is NULL or if either
- * the underlying allocation or copy fails.
+ * NULL if the source pointer is NULL, the source
+ * capacity exceeds the maximum representable capacity,
+ * or an allocation or copy operation fails.
  */
 AtlasArrayVoid *atlas_array_void_clone(const AtlasArrayVoid *src) {
     if (!src) {

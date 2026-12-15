@@ -85,6 +85,8 @@ The required allocation size for a node is:
 sizeof(AtlasListNode) + type_size
 ```
 
+The implementation validates the node allocation size before allocating memory to prevent `size_t` overflow during size calculation.
+
 ---
 
 ## Current AtlasDS Implementation
@@ -267,6 +269,9 @@ Implemented safety mechanisms include:
 - Memory leak prevention during initialization
 - Safe release of all allocated nodes
 - Safe pointer invalidation after destruction
+- Node allocation size overflow protection
+- Element counter overflow protection
+- Node pointer initialization during node creation
 
 > [!NOTE]  
 > These checks improve reliability while manipulating manually managed dynamic memory.

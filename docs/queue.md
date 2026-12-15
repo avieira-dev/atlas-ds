@@ -319,7 +319,7 @@ The existing nodes are not moved or reallocated. The new node is simply linked t
 > `enqueue()` always inserts at the back of the queue, which preserves the FIFO organization of the structure.
 
 > [!NOTE]  
-> If node allocation fails, the queue remains unchanged and the function returns `ATLAS_ERROR_MEMORY`.
+> If node allocation fails, the function returns `ATLAS_ERROR_MEMORY`. If the node allocation size or the queue element counter would overflow, it returns `ATLAS_ERROR_OVERFLOW`. In both cases, the queue remains unchanged.
 
 ### `atlas_queue_dequeue()`
 
@@ -542,6 +542,9 @@ Current safety mechanisms include:
 - Pointer invalidation after destruction
 - Preservation of the queue structure when element allocation fails
 - Consistent empty-state restoration after the last element is removed
+- Node allocation size overflow protection
+- Element counter overflow protection
+- Node pointer initialization during element creation
 
 > [!NOTE]  
 > These mechanisms provide defensive behavior around the queue lifecycle, FIFO operations, and queue maintenance while preserving the low-level nature of the implementation.

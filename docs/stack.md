@@ -257,7 +257,7 @@ The existing nodes are not moved or reallocated. The new node is simply linked i
 > `push()` always inserts at the top of the stack, which is what allows the structure to maintain LIFO behavior.
 
 > [!NOTE]  
-> If node allocation fails, the stack remains unchanged and the function returns `ATLAS_ERROR_MEMORY`.
+> If node allocation fails, the function returns `ATLAS_ERROR_MEMORY`. If the node allocation size or the stack element counter would overflow, it returns `ATLAS_ERROR_OVERFLOW`. In both cases, the stack remains unchanged.
 
 ### `atlas_stack_pop()`
 
@@ -411,6 +411,9 @@ Current safety mechanisms include:
 - Safe clearing of allocated nodes
 - Preservation of the stack structure after `clear()`
 - Consistent empty-state restoration after `clear()`
+- Node allocation size overflow protection
+- Element counter overflow protection
+- Node pointer initialization during element creation
 
 > [!NOTE]  
 > These mechanisms provide defensive behavior around the stack lifecycle while preserving the low-level nature of the implementation.

@@ -7,6 +7,7 @@
  */
 
 #include <stdbool.h>
+#include <stdint.h>
 #include <stdio.h>
 
 #include "atlas/array.h"
@@ -22,6 +23,22 @@ static int test_create_destroy(void) {
     atlas_array_destroy(&arr);
 
     if (arr != NULL) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_create_overflow(void) {
+    size_t max_capacity = SIZE_MAX / sizeof(int);
+
+    if (max_capacity == SIZE_MAX) {
+        return 0;
+    }
+
+    AtlasArray *arr = atlas_array_create(max_capacity + 1);
+    if (arr != NULL) {
+        atlas_array_destroy(&arr);
         return 1;
     }
 
@@ -688,6 +705,35 @@ static int test_reserve_idempotent(void) {
     return 0;
 }
 
+static int test_reserve_overflow(void) {
+    AtlasArray *arr = atlas_array_create(3);
+    if (!arr) {
+        return 1;
+    }
+
+    size_t max_capacity = SIZE_MAX / sizeof(int);
+    if (max_capacity == SIZE_MAX) {
+        atlas_array_destroy(&arr);
+        return 0;
+    }
+
+    size_t original_capacity = atlas_array_capacity(arr);
+    size_t requested_capacity = max_capacity + 1;
+
+    if (atlas_array_reserve(arr, requested_capacity) != ATLAS_ERROR_OVERFLOW) {
+        atlas_array_destroy(&arr);
+        return 1;
+    }
+
+    if (atlas_array_capacity(arr) != original_capacity) {
+        atlas_array_destroy(&arr);
+        return 1;
+    }
+
+    atlas_array_destroy(&arr);
+    return 0;
+}
+
 static int test_reserve_validation(void) {
     if (atlas_array_reserve(NULL, 100) != ATLAS_ERROR_NULL) {
         return 1;
@@ -1119,339 +1165,160 @@ static int test_empty_state(void) {
     return 0;
 }
 
+// ======================================================
+// Main
+// ======================================================
+
+#define RUN_TEST(test_function, description)                     \
+    do {                                                          \
+        if (test_function()) {                                    \
+            printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " %s\n", \
+                   description);                                 \
+            return 1;                                             \
+        }                                                         \
+        printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " %s\n",   \
+               description);                                     \
+    } while (0)
+
 int main(void) {
     printf("\n" COLOR_BOLD_BLUE "╭────────────────────────────────────────────────────────╮" COLOR_RESET "\n");
-    printf(COLOR_BOLD_BLUE "│" COLOR_RESET "               AtlasDS - Dynamic Array Tests            " COLOR_BOLD_BLUE "│" COLOR_RESET "\n");
+    printf(COLOR_BOLD_BLUE "│" COLOR_RESET "            AtlasDS - Dynamic Array Tests               " COLOR_BOLD_BLUE "│" COLOR_RESET "\n");
     printf(COLOR_BOLD_BLUE "╰────────────────────────────────────────────────────────╯" COLOR_RESET "\n\n");
 
     printf(COLOR_YELLOW "ℹ " COLOR_RESET "Starting AtlasDS dynamic array tests...\n\n");
 
-    // =========================================================
+    // ======================================================
     // Lifecycle
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Lifecycle" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_create_destroy()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Create/Destroy operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Create/Destroy operation\n");
+    RUN_TEST(test_create_destroy, "Create/Destroy operation");
+    RUN_TEST(test_create_overflow, "Create capacity overflow validation");
+    RUN_TEST(test_initial_state, "Initial size/capacity validation");
+    RUN_TEST(test_destroy_null, "NULL destroy validation");
 
-    if (test_initial_state()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Initial size/capacity validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Initial size/capacity validation\n");
+    printf("\n");
 
-    if (test_destroy_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL destroy validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL destroy validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Insertion
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Insertion" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_push_and_resize()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Push and automatic resize\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Push and automatic resize\n");
+    RUN_TEST(test_push_and_resize, "Push and automatic resize");
+    RUN_TEST(test_insert_middle, "Insert in middle");
+    RUN_TEST(test_insert_begin, "Insert at beginning");
+    RUN_TEST(test_insert_end, "Insert at end");
+    RUN_TEST(test_insertion_validation, "NULL/bounds insertion validation");
 
-    if (test_insert_middle()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Insert in middle\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Insert in middle\n");
+    printf("\n");
 
-    if (test_insert_begin()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Insert at beginning\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Insert at beginning\n");
-
-    if (test_insert_end()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Insert at end\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Insert at end\n");
-
-    if (test_insertion_validation()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL/bounds insertion validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL/bounds insertion validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Removal
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Removal" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_erase_middle()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Erase in middle\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Erase in middle\n");
+    RUN_TEST(test_erase_middle, "Erase in middle");
+    RUN_TEST(test_erase_begin, "Erase at beginning");
+    RUN_TEST(test_erase_end, "Erase at end");
+    RUN_TEST(test_erase_single, "Erase single element");
+    RUN_TEST(test_erase_validation, "NULL/bounds erase validation");
+    RUN_TEST(test_pop, "Pop last element");
+    RUN_TEST(test_pop_validation, "NULL/empty pop validation");
 
-    if (test_erase_begin()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Erase at beginning\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Erase at beginning\n");
+    printf("\n");
 
-    if (test_erase_end()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Erase at end\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Erase at end\n");
-
-    if (test_erase_single()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Erase single element\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Erase single element\n");
-
-    if (test_erase_validation()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL/bounds erase validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL/bounds erase validation\n");
-
-    if (test_pop()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop last element\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop last element\n");
-
-    if (test_pop_validation()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL/empty pop validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL/empty pop validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Access
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Access" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_get_elements()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Element retrieval\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Element retrieval\n");
+    RUN_TEST(test_get_elements, "Element retrieval");
+    RUN_TEST(test_get_validation, "NULL get validation");
+    RUN_TEST(test_front_back, "Front/Back element retrieval");
+    RUN_TEST(test_front_back_validation, "NULL/empty Front/Back validation");
 
-    if (test_get_validation()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL get validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL get validation\n");
+    printf("\n");
 
-    if (test_front_back()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Front/Back element retrieval\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Front/Back element retrieval\n");
-
-    if (test_front_back_validation()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL/empty Front/Back validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL/empty Front/Back validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Search
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Search" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_find_existing()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Find existing value\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Find existing value\n");
+    RUN_TEST(test_find_existing, "Find existing value");
+    RUN_TEST(test_find_missing, "Find missing value");
+    RUN_TEST(test_find_validation, "NULL find validation");
+    RUN_TEST(test_contains_existing, "Contains existing value");
+    RUN_TEST(test_contains_missing, "Contains missing value");
+    RUN_TEST(test_contains_validation, "NULL contains validation");
 
-    if (test_find_missing()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Find missing value\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Find missing value\n");
+    printf("\n");
 
-    if (test_find_validation()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL find validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL find validation\n");
-
-    if (test_contains_existing()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Contains existing value\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Contains existing value\n");
-
-    if (test_contains_missing()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Contains missing value\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Contains missing value\n");
-
-    if (test_contains_validation()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL contains validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL contains validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Capacity
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Capacity" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_reserve()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Reserve expands capacity\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Reserve expands capacity\n");
+    RUN_TEST(test_reserve, "Reserve expands capacity");
+    RUN_TEST(test_reserve_idempotent, "Downward reserve ignored");
+    RUN_TEST(test_reserve_overflow, "Reserve capacity overflow validation");
+    RUN_TEST(test_reserve_validation, "NULL reserve validation");
+    RUN_TEST(test_shrink_to_fit, "Shrink to fit");
+    RUN_TEST(test_shrink_to_fit_idempotent, "Shrink to fit idempotency");
+    RUN_TEST(test_shrink_to_fit_validation, "NULL shrink_to_fit validation");
 
-    if (test_reserve_idempotent()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Downward reserve ignored\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Downward reserve ignored\n");
+    printf("\n");
 
-    if (test_reserve_validation()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL reserve validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL reserve validation\n");
-
-    if (test_shrink_to_fit()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Shrink to fit\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Shrink to fit\n");
-
-    if (test_shrink_to_fit_idempotent()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Shrink to fit idempotency\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Shrink to fit idempotency\n");
-
-    if (test_shrink_to_fit_validation()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL shrink_to_fit validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL shrink_to_fit validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Utility
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Utility" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_swap()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Element exchange\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Element exchange\n");
+    RUN_TEST(test_swap, "Element exchange");
+    RUN_TEST(test_swap_idempotent, "Swap idempotency");
+    RUN_TEST(test_swap_validation, "NULL/bounds swap validation");
+    RUN_TEST(test_copy, "Array copy");
+    RUN_TEST(test_copy_preserves_source, "Source array preserved after copy");
+    RUN_TEST(test_copy_from_empty, "Copy from empty source");
+    RUN_TEST(test_copy_validation, "NULL/self copy validation");
+    RUN_TEST(test_clone, "Clone array");
+    RUN_TEST(test_clone_empty, "Clone empty array");
+    RUN_TEST(test_clone_null, "NULL clone validation");
+    RUN_TEST(test_set, "Set element at index");
+    RUN_TEST(test_set_validation, "NULL/bounds set validation");
 
-    if (test_swap_idempotent()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Swap idempotency\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Swap idempotency\n");
+    printf("\n");
 
-    if (test_swap_validation()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL/bounds swap validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL/bounds swap validation\n");
-
-    if (test_copy()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Array copy\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Array copy\n");
-
-    if (test_copy_preserves_source()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Source array preserved after copy\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Source array preserved after copy\n");
-
-    if (test_copy_from_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Copy from empty source\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Copy from empty source\n");
-
-    if (test_copy_validation()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL/self copy validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL/self copy validation\n");
-
-    if (test_clone()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Clone array\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Clone array\n");
-
-    if (test_clone_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Clone empty array\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Clone empty array\n");
-
-    if (test_clone_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL clone validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL clone validation\n");
-
-    if (test_set()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Set element at index\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Set element at index\n");
-
-    if (test_set_validation()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL/bounds set validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL/bounds set validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Clear & Empty
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Clear & Empty" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_clear()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Clear without truncating capacity\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Clear without truncating capacity\n");
+    RUN_TEST(test_clear, "Clear without truncating capacity");
+    RUN_TEST(test_clear_validation, "NULL clear validation");
+    RUN_TEST(test_empty_state, "Empty state detection");
 
-    if (test_clear_validation()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL clear validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL clear validation\n");
-
-    if (test_empty_state()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Empty state detection\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Empty state detection\n\n");
+    printf("\n");
 
     printf(COLOR_BOLD_CYAN "════════════════════════════════════════════════════════\n" COLOR_RESET "\n");
     printf(COLOR_BOLD_GREEN " ✔ SUCCESS:" COLOR_RESET " All tests were completed successfully.\n\n");
 
     return 0;
 }
+
+#undef RUN_TEST

@@ -201,6 +201,8 @@ Implemented safety mechanisms include:
 - Reallocation failure handling
 - Underflow protection during removal operations
 - Explicit ownership management
+- Allocation size overflow protection
+- Capacity calculation overflow protection
 
 > [!NOTE]
 > These checks are designed to improve stability and predictability during low-level memory manipulation.

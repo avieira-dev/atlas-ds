@@ -6,8 +6,10 @@
  * Licensed under the MIT License.
  */
 
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
-#include <string.h>
 
 #include "atlas/stack.h"
 #include "atlas/status.h"
@@ -119,6 +121,40 @@ static int test_push_null(void) {
     }
 
     if (atlas_stack_push(stack, NULL) != ATLAS_ERROR_NULL) {
+        atlas_stack_destroy(&stack);
+        return 1;
+    }
+
+    if (atlas_stack_destroy(&stack) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_push_allocation_overflow(void) {
+    AtlasStack *stack = atlas_stack_create(SIZE_MAX);
+    if (!stack) {
+        return 1;
+    }
+
+    int value = 1969;
+
+    if (atlas_stack_push(stack, &value) != ATLAS_ERROR_OVERFLOW) {
+        atlas_stack_destroy(&stack);
+        return 1;
+    }
+
+    size_t size = 0;
+
+    if (atlas_stack_size(stack, &size) != ATLAS_SUCCESS || size != 0) {
+        atlas_stack_destroy(&stack);
+        return 1;
+    }
+
+    bool empty = false;
+
+    if (atlas_stack_empty(stack, &empty) != ATLAS_SUCCESS || !empty) {
         atlas_stack_destroy(&stack);
         return 1;
     }
@@ -451,6 +487,7 @@ static int test_top_null(void) {
 
     return 0;
 }
+
 static int test_size_empty(void) {
     AtlasStack *stack = atlas_stack_create(sizeof(int));
 
@@ -804,6 +841,21 @@ static int test_clear_null(void) {
     return 0;
 }
 
+// ======================================================
+// Main
+// ======================================================
+
+#define RUN_TEST(test_function, description)                     \
+    do {                                                          \
+        if (test_function()) {                                    \
+            printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " %s\n", \
+                   description);                                 \
+            return 1;                                             \
+        }                                                         \
+        printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " %s\n",   \
+               description);                                     \
+    } while (0)
+
 int main(void) {
     printf("\n" COLOR_BOLD_BLUE "╭────────────────────────────────────────────────────────╮" COLOR_RESET "\n");
     printf(COLOR_BOLD_BLUE "│" COLOR_RESET "                 AtlasDS - Stack Tests                  " COLOR_BOLD_BLUE "│" COLOR_RESET "\n");
@@ -811,200 +863,97 @@ int main(void) {
 
     printf(COLOR_YELLOW "ℹ " COLOR_RESET "Starting AtlasDS stack tests...\n\n");
 
-    // =========================================================
+    // ======================================================
     // Lifecycle
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Lifecycle" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_create_destroy()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Create/Destroy operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Create/Destroy operation\n");
+    RUN_TEST(test_create_destroy, "Create/Destroy operation");
+    RUN_TEST(test_create_invalid_type_size, "Type size validation");
+    RUN_TEST(test_destroy_null, "NULL destroy validation");
 
-    if (test_create_invalid_type_size()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Type size validation\n");
-        return 1;   
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Type size validation\n");
+    printf("\n");
 
-    if (test_destroy_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL destroy validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL destroy validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Insertion
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Insertion" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_push_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Push into empty stack\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Push into empty stack\n");
+    RUN_TEST(test_push_empty, "Push into empty stack");
+    RUN_TEST(test_push_multiple, "Push multiple elements");
+    RUN_TEST(test_push_null, "NULL push validation");
+    RUN_TEST(test_push_allocation_overflow, "Element allocation size overflow");
 
-    if (test_push_multiple()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Push multiple elements\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Push multiple elements\n");
+    printf("\n");
 
-    if (test_push_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL push validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL push validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Removal
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Removal" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_pop_single()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop single element\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop single element\n");
+    RUN_TEST(test_pop_single, "Pop single element");
+    RUN_TEST(test_pop_multiple, "Pop multiple elements");
+    RUN_TEST(test_pop_empty, "Pop from empty stack");
+    RUN_TEST(test_pop_null, "NULL pop validation");
 
-    if (test_pop_multiple()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop multiple elements\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop multiple elements\n");
+    printf("\n");
 
-    if (test_pop_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Pop from empty stack\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Pop from empty stack\n");
-
-    if (test_pop_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL pop validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL pop validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Access
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Access" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_top_single()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Top single element\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Top single element\n");
+    RUN_TEST(test_top_single, "Top single element");
+    RUN_TEST(test_top_multiple, "Top multiple elements");
+    RUN_TEST(test_top_preserves_element, "Top preserves element");
+    RUN_TEST(test_top_empty, "Top from empty stack");
+    RUN_TEST(test_top_null, "NULL top validation");
 
-    if (test_top_multiple()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Top multiple elements\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Top multiple elements\n");
+    printf("\n");
 
-    if (test_top_preserves_element()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Top preserves element\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Top preserves element\n");
-
-    if (test_top_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Top from empty stack\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Top from empty stack\n");
-
-    if (test_top_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL top validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL top validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // State
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ State" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_size_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Size of empty stack\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Size of empty stack\n");
+    RUN_TEST(test_size_empty, "Size of empty stack");
+    RUN_TEST(test_size_multiple, "Size with multiple elements");
+    RUN_TEST(test_size_null, "NULL size validation");
+    RUN_TEST(test_empty_initial, "Empty initial state");
+    RUN_TEST(test_empty_non_empty, "Empty non-empty stack");
+    RUN_TEST(test_empty_after_pop, "Empty after pop");
+    RUN_TEST(test_empty_null, "NULL empty validation");
 
-    if (test_size_multiple()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Size with multiple elements\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Size with multiple elements\n");
+    printf("\n");
 
-    if (test_size_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL size validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL size validation\n");
-
-    if (test_empty_initial()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Empty initial state\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Empty initial state\n");
-
-    if (test_empty_non_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Empty non-empty stack\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Empty non-empty stack\n");
-
-    if (test_empty_after_pop()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Empty after pop\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Empty after pop\n");
-
-    if (test_empty_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL empty validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL empty validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Maintenance
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Maintenance" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_clear_multiple()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Clear multiple elements\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Clear multiple elements\n");
+    RUN_TEST(test_clear_multiple, "Clear multiple elements");
+    RUN_TEST(test_clear_empty, "Clear empty stack");
+    RUN_TEST(test_clear_reuse, "Reuse after clear");
+    RUN_TEST(test_clear_null, "NULL clear validation");
 
-    if (test_clear_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Clear empty stack\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Clear empty stack\n");
-
-    if (test_clear_reuse()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Reuse after clear\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Reuse after clear\n");
-
-    if (test_clear_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL clear validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL clear validation\n\n");
+    printf("\n");
 
     printf(COLOR_BOLD_CYAN "════════════════════════════════════════════════════════\n" COLOR_RESET "\n");
     printf(COLOR_BOLD_GREEN " ✔ SUCCESS:" COLOR_RESET " All tests were completed successfully.\n\n");
 
     return 0;
 }
+
+#undef RUN_TEST

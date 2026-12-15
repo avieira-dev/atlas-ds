@@ -6,10 +6,13 @@
  * Licensed under the MIT License.
  */
 
+#include <stdint.h>
 #include <stdlib.h>
 
 #include "atlas/array.h"
 #include "atlas/status.h"
+
+#define ATLAS_ARRAY_MAX_CAPACITY (SIZE_MAX / sizeof(int))
 
 struct atlas_array {
     size_t size; // Current number of elements in the array
@@ -27,13 +30,20 @@ struct atlas_array {
  * shrinking operations while preserving all stored
  * elements.
  *
- * Returns ATLAS_ERROR_NULL if the array is null, or
- * ATLAS_ERROR_INVALID_ARGUMENT if requested sizes violate boundaries.
+ * Returns ATLAS_ERROR_NULL if the array is null,
+ * ATLAS_ERROR_OVERFLOW if the requested capacity exceeds
+ * the maximum representable capacity, or
+ * ATLAS_ERROR_INVALID_ARGUMENT if the requested capacity
+ * is zero or smaller than the current logical size.
  * Returns ATLAS_ERROR_MEMORY if realloc fails.
  */
 static int atlas_array_resize(AtlasArray *arr, size_t new_capacity) {
     if (!arr) {
         return ATLAS_ERROR_NULL;
+    }
+
+    if (new_capacity > ATLAS_ARRAY_MAX_CAPACITY) {
+        return ATLAS_ERROR_OVERFLOW;
     }
 
     if (new_capacity == 0 || new_capacity < arr->size) {
@@ -64,14 +74,18 @@ static int atlas_array_resize(AtlasArray *arr, size_t new_capacity) {
  * cleanup if the second allocation fails to avoid memory leaks.
  */
 AtlasArray *atlas_array_create(size_t initial_capacity) {
-    AtlasArray *array = malloc(sizeof(struct atlas_array));
+    if (initial_capacity > ATLAS_ARRAY_MAX_CAPACITY) {
+        return NULL;
+    }
 
+    AtlasArray *array = malloc(sizeof(struct atlas_array));
     if (!array) {
         return NULL;
     }
 
     array->capacity = initial_capacity == 0 ? ATLAS_ARRAY_STANDARD_CAPACITY : initial_capacity;
     array->size = 0;
+    array->data = NULL;
 
     int *ptr_data = malloc(sizeof(int) * array->capacity);
     if (!ptr_data) {
@@ -110,8 +124,9 @@ void atlas_array_destroy(AtlasArray **ptr_atlas_array) {
 /*
  * Implementation of atlas_array_push:
  * Appends a value to the array. If the size reaches current capacity,
- * it uses the internal resize helper to double the capacity. Propagates
- * defensive status errors if the resize fails.
+ * it uses the internal resize helper to double the capacity.
+ * Returns ATLAS_ERROR_OVERFLOW if doubling the capacity would exceed
+ * the maximum representable capacity.
  */
 int atlas_array_push(AtlasArray *arr, int value) {
     if (!arr) {
@@ -119,6 +134,10 @@ int atlas_array_push(AtlasArray *arr, int value) {
     }
 
     if (arr->size == arr->capacity) {
+        if (arr->capacity > (ATLAS_ARRAY_MAX_CAPACITY / 2)) {
+            return ATLAS_ERROR_OVERFLOW;
+        }   
+
         size_t new_capacity = arr->capacity * 2;
 
         int status = atlas_array_resize(arr, new_capacity);
@@ -334,7 +353,8 @@ int atlas_array_back(const AtlasArray *arr, int *out_value) {
  * Implementation of atlas_array_insert:
  * Inserts a new element at the specified index while preserving
  * the order of existing elements. Returns ATLAS_ERROR_BOUNDS if the
- * index is outside the allowed size range.
+ * index is outside the allowed size range, or ATLAS_ERROR_OVERFLOW
+ * if doubling the capacity would exceed the maximum representable capacity.
  */
 int atlas_array_insert(AtlasArray *arr, size_t index, int value) {
     if (!arr) {
@@ -346,6 +366,10 @@ int atlas_array_insert(AtlasArray *arr, size_t index, int value) {
     }
 
     if (arr->capacity == arr->size) {
+        if (arr->capacity > (ATLAS_ARRAY_MAX_CAPACITY / 2)) {
+            return ATLAS_ERROR_OVERFLOW;
+        }
+
         size_t new_capacity = arr->capacity * 2;
 
         int status = atlas_array_resize(arr, new_capacity);
@@ -381,10 +405,8 @@ int atlas_array_erase(AtlasArray *arr, size_t index) {
         return ATLAS_ERROR_BOUNDS;
     }
 
-    if (index <= arr->size - 2) {
-        for (size_t i = index; i < arr->size - 1; i++) {
-            arr->data[i] = arr->data[i + 1];
-        }
+    for (size_t i = index; i < arr->size - 1; i++) {
+        arr->data[i] = arr->data[i + 1];
     }
 
     arr->size--;

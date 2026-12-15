@@ -68,7 +68,9 @@ int atlas_deque_destroy(AtlasDeque **ptr_atlas_deque);
  * @param value Pointer to the value to be copied into the deque.
  *
  * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if the deque
- * or value is NULL, or ATLAS_ERROR_MEMORY if memory allocation fails.
+ * or value is NULL, ATLAS_ERROR_OVERFLOW if the deque size or
+ * allocation size calculation exceeds the maximum representable
+ * value, or ATLAS_ERROR_MEMORY if memory allocation fails.
  */
 int atlas_deque_push_front(AtlasDeque *deque, const void *value);
 
@@ -85,7 +87,9 @@ int atlas_deque_push_front(AtlasDeque *deque, const void *value);
  * @param value Pointer to the value to be copied into the deque.
  *
  * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if the deque
- * or value is NULL, or ATLAS_ERROR_MEMORY if memory allocation fails.
+ * or value is NULL, ATLAS_ERROR_OVERFLOW if the deque size or
+ * allocation size calculation exceeds the maximum representable
+ * value, or ATLAS_ERROR_MEMORY if memory allocation fails.
  */
 int atlas_deque_push_back(AtlasDeque *deque, const void *value);
 

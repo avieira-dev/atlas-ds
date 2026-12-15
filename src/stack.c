@@ -6,6 +6,7 @@
  * Licensed under the MIT License.
  */
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -29,17 +30,47 @@ struct atlas_stack_element {
 // Internal Helpers
 // =====================
 
-static AtlasStackElement *atlas_stack_create_element(const AtlasStack *stack, const void *value) {
-    AtlasStackElement *element = malloc(sizeof(AtlasStackElement) + stack->type_size);
-    if (!element) {
-        return NULL;
+/*
+ * Internal helper that creates a new stack element containing
+ * a copy of the provided value.
+ *
+ * Validates the allocation size to prevent size_t overflow,
+ * allocates memory for the element and its data storage,
+ * initializes the previous element pointer to NULL, and copies
+ * the provided value into the allocated storage.
+ *
+ * Stores the newly created element in out_element on success.
+ * The output pointer is initialized to NULL before any operation
+ * that may fail.
+ *
+ * Returns ATLAS_ERROR_NULL if out_element is NULL,
+ * ATLAS_ERROR_OVERFLOW if the allocation size exceeds the maximum
+ * representable value, or ATLAS_ERROR_MEMORY if allocation fails.
+ */
+static int atlas_stack_create_element(const AtlasStack *stack, const void *value, AtlasStackElement **out_element) {
+    if (!out_element) {
+        return ATLAS_ERROR_NULL;
     }
 
-    memcpy(element->data, value, stack->type_size);
+    *out_element = NULL;
+
+    const size_t max_size = SIZE_MAX - sizeof(AtlasStackElement);
+
+    if (stack->type_size > max_size) {
+        return ATLAS_ERROR_OVERFLOW;
+    }
+
+    AtlasStackElement *element = malloc(sizeof(AtlasStackElement) + stack->type_size);
+    if (!element) {
+        return ATLAS_ERROR_MEMORY;
+    }
 
     element->previous_element = NULL;
+    memcpy(element->data, value, stack->type_size);
 
-    return element;
+    *out_element = element;
+
+    return ATLAS_SUCCESS;
 }
 
 /*
@@ -137,17 +168,24 @@ int atlas_stack_destroy(AtlasStack **ptr_atlas_stack) {
  *
  * Increments the stack size after successfully inserting the new element.
  *
- * Returns ATLAS_ERROR_NULL if the stack or value is NULL, or
- * ATLAS_ERROR_MEMORY if memory allocation fails.
+ * Returns ATLAS_ERROR_NULL if the stack or value is NULL,
+ * ATLAS_ERROR_OVERFLOW if the element allocation size or stack size
+ * exceeds the maximum representable value, or ATLAS_ERROR_MEMORY
+ * if memory allocation fails.
  */
 int atlas_stack_push(AtlasStack *stack, const void *value) {
     if (!stack || !value) {
         return ATLAS_ERROR_NULL;
     }
 
-    AtlasStackElement *element = atlas_stack_create_element(stack, value);
-    if (!element) {
-        return ATLAS_ERROR_MEMORY;
+    if (stack->stack_size == SIZE_MAX) {
+        return ATLAS_ERROR_OVERFLOW;
+    }
+
+    AtlasStackElement *element = NULL;
+    int result = atlas_stack_create_element(stack, value, &element);
+    if (result != ATLAS_SUCCESS) {
+        return result;
     }
 
     AtlasStackElement *old_top = stack->top_element;
@@ -159,7 +197,7 @@ int atlas_stack_push(AtlasStack *stack, const void *value) {
 }
 
 /**
- * @brief Implementation of atlas_stack_pop:
+ * Implementation of atlas_stack_pop:
  * Removes the top element from the stack and copies its value
  * into the provided output buffer.
  *
@@ -191,7 +229,7 @@ int atlas_stack_pop(AtlasStack *stack, void *out_value) {
 }
 
 /**
- * @brief Implementation of atlas_stack_top.
+ * Implementation of atlas_stack_top.
  *
  * Copies the value of the top element into the provided output buffer
  * without removing the element or modifying the stack size.
@@ -216,7 +254,7 @@ int atlas_stack_top(const AtlasStack *stack, void *out_value) {
 }
 
 /**
- * @brief Implementation of atlas_stack_size.
+ * Implementation of atlas_stack_size.
  *
  * Copies the current number of elements stored in the stack into the
  * provided output buffer without modifying the stack.
@@ -237,7 +275,7 @@ int atlas_stack_size(const AtlasStack *stack, size_t *out_value) {
 }
 
 /**
- * @brief Implementation of atlas_stack_empty.
+ * Implementation of atlas_stack_empty.
  *
  * Determines whether the stack contains no elements and stores the
  * result in the provided output buffer without modifying the stack.
@@ -258,7 +296,7 @@ int atlas_stack_empty(const AtlasStack *stack, bool *out_value) {
 }
 
 /**
- * @brief Implementation of atlas_stack_clear.
+ * Implementation of atlas_stack_clear.
  *
  * Releases every element currently stored in the stack and resets its
  * top element pointer and size to represent an empty stack.

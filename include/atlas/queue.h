@@ -67,8 +67,9 @@ int atlas_queue_destroy(AtlasQueue **ptr_atlas_queue);
  * @param value Pointer to the value to be inserted.
  *
  * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if the queue
- * or value pointer is NULL, or ATLAS_ERROR_MEMORY if element
- * allocation fails.
+ * or value pointer is NULL, ATLAS_ERROR_OVERFLOW if the queue size
+ * or element allocation size exceeds the maximum representable value,
+ * or ATLAS_ERROR_MEMORY if element allocation fails.
  */
 int atlas_queue_enqueue(AtlasQueue *queue, const void *value);
 
@@ -112,7 +113,7 @@ int atlas_queue_front(const AtlasQueue *queue, void *out_value);
  * @param queue Queue to access.
  * @param out_value Buffer that receives the element value.
  * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if queue or out_value
-*  is NULL, or ATLAS_ERROR_EMPTY if the queue is empty.
+ * is NULL, or ATLAS_ERROR_EMPTY if the queue is empty.
  */
 int atlas_queue_back(const AtlasQueue *queue, void *out_value);
 
