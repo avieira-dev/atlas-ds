@@ -71,7 +71,9 @@ int atlas_stack_destroy(AtlasStack **ptr_atlas_stack);
  * The value must contain at least type_size bytes.
  *
  * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if the stack or value
- * is NULL, or ATLAS_ERROR_MEMORY if memory allocation fails.
+ * is NULL, ATLAS_ERROR_OVERFLOW if the element allocation size or stack
+ * size exceeds the maximum representable value, or ATLAS_ERROR_MEMORY
+ * if memory allocation fails.
  */
 int atlas_stack_push(AtlasStack *stack, const void *value);
 
