@@ -6,6 +6,9 @@
  * Licensed under the MIT License.
  */
 
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 #include <stdio.h>
 
 #include "atlas/queue.h"
@@ -118,6 +121,40 @@ static int test_enqueue_null(void) {
     }
 
     if (atlas_queue_enqueue(queue, NULL) != ATLAS_ERROR_NULL) {
+        atlas_queue_destroy(&queue);
+        return 1;
+    }
+
+    if (atlas_queue_destroy(&queue) != ATLAS_SUCCESS) {
+        return 1;
+    }
+
+    return 0;
+}
+
+static int test_enqueue_allocation_overflow(void) {
+    AtlasQueue *queue = atlas_queue_create(SIZE_MAX);
+    if (!queue) {
+        return 1;
+    }
+
+    int value = 42;
+
+    if (atlas_queue_enqueue(queue, &value) != ATLAS_ERROR_OVERFLOW) {
+        atlas_queue_destroy(&queue);
+        return 1;
+    }
+
+    size_t size = 0;
+
+    if (atlas_queue_size(queue, &size) != ATLAS_SUCCESS || size != 0) {
+        atlas_queue_destroy(&queue);
+        return 1;
+    }
+
+    bool empty = false;
+
+    if (atlas_queue_empty(queue, &empty) != ATLAS_SUCCESS || !empty) {
         atlas_queue_destroy(&queue);
         return 1;
     }
@@ -888,6 +925,21 @@ static int test_clear_reuse(void) {
     return 0;
 }
 
+// ======================================================
+// Main
+// ======================================================
+
+#define RUN_TEST(test_function, description)                     \
+    do {                                                          \
+        if (test_function()) {                                    \
+            printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " %s\n", \
+                   description);                                 \
+            return 1;                                             \
+        }                                                         \
+        printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " %s\n",   \
+               description);                                     \
+    } while (0)
+
 int main(void) {
     printf("\n" COLOR_BOLD_BLUE "╭────────────────────────────────────────────────────────╮" COLOR_RESET "\n");
     printf(COLOR_BOLD_BLUE "│" COLOR_RESET "                 AtlasDS - Queue Tests                  " COLOR_BOLD_BLUE "│" COLOR_RESET "\n");
@@ -895,194 +947,96 @@ int main(void) {
 
     printf(COLOR_YELLOW "ℹ " COLOR_RESET "Starting AtlasDS queue tests...\n\n");
 
-    // =========================================================
+    // ======================================================
     // Lifecycle
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Lifecycle" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_create_destroy()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Create/Destroy operation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Create/Destroy operation\n");
+    RUN_TEST(test_create_destroy, "Create/Destroy operation");
+    RUN_TEST(test_create_invalid_type_size, "Type size validation");
+    RUN_TEST(test_destroy_null, "NULL destroy validation");
 
-    if (test_create_invalid_type_size()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Type size validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Type size validation\n");
+    printf("\n");
 
-    if (test_destroy_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL destroy validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL destroy validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Insertion
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Insertion" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_enqueue_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Enqueue into empty queue\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Enqueue into empty queue\n");
+    RUN_TEST(test_enqueue_empty, "Enqueue into empty queue");
+    RUN_TEST(test_enqueue_multiple, "Enqueue multiple elements");
+    RUN_TEST(test_enqueue_null, "NULL enqueue validation");
+    RUN_TEST(test_enqueue_allocation_overflow, "Element allocation size overflow");
 
-    if (test_enqueue_multiple()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Enqueue multiple elements\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Enqueue multiple elements\n");
+    printf("\n");
 
-    if (test_enqueue_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL enqueue validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL enqueue validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Removal
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Removal" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_dequeue_single()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Dequeue single element\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Dequeue single element\n");
+    RUN_TEST(test_dequeue_single, "Dequeue single element");
+    RUN_TEST(test_dequeue_multiple, "Dequeue multiple elements");
+    RUN_TEST(test_dequeue_empty, "Dequeue from empty queue");
+    RUN_TEST(test_dequeue_null, "NULL dequeue validation");
+    RUN_TEST(test_dequeue_fifo, "FIFO order validation");
+    RUN_TEST(test_dequeue_last_reuse, "Queue reuse after removing last element");
 
-    if (test_dequeue_multiple()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Dequeue multiple elements\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Dequeue multiple elements\n");
+    printf("\n");
 
-    if (test_dequeue_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Dequeue from empty queue\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Dequeue from empty queue\n");
-
-    if (test_dequeue_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL dequeue validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL dequeue validation\n");
-
-    if (test_dequeue_fifo()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " FIFO order validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " FIFO order validation\n");
-
-    if (test_dequeue_last_reuse()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Queue reuse after removing last element\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Queue reuse after removing last element\n\n");
-
-    // =========================================================
+    // ======================================================
     // Access
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Access" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_front()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Front element access\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Front element access\n");
+    RUN_TEST(test_front, "Front element access");
+    RUN_TEST(test_front_empty, "Front access on empty queue");
+    RUN_TEST(test_front_null, "NULL front validation");
+    RUN_TEST(test_back, "Back element access");
+    RUN_TEST(test_back_empty, "Back access on empty queue");
+    RUN_TEST(test_back_null, "NULL back validation");
 
-    if (test_front_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Front access on empty queue\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Front access on empty queue\n");
+    printf("\n");
 
-    if (test_front_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL front validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL front validation\n");
-
-    if (test_back()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Back element access\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Back element access\n");
-
-    if (test_back_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Back access on empty queue\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Back access on empty queue\n");
-
-    if (test_back_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL back validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL back validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // State
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ State" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_size()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Queue size tracking\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Queue size tracking\n");
+    RUN_TEST(test_size, "Queue size tracking");
+    RUN_TEST(test_size_null, "NULL size validation");
+    RUN_TEST(test_empty, "Empty state validation");
+    RUN_TEST(test_empty_null, "NULL empty validation");
 
-    if (test_size_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL size validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL size validation\n");
+    printf("\n");
 
-    if (test_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Empty state validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Empty state validation\n");
-
-    if (test_empty_null()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " NULL empty validation\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " NULL empty validation\n\n");
-
-    // =========================================================
+    // ======================================================
     // Maintenance
-    // =========================================================
+    // ======================================================
+
     printf(COLOR_BOLD_CYAN "➤ Maintenance" COLOR_RESET "\n");
     printf(COLOR_CYAN "────────────────────────────────────────────────────────" COLOR_RESET "\n");
 
-    if (test_clear()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Clear queue\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Clear queue\n");
+    RUN_TEST(test_clear, "Clear queue");
+    RUN_TEST(test_clear_empty, "Clear empty queue");
+    RUN_TEST(test_clear_reuse, "Queue reuse after clear");
 
-    if (test_clear_empty()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Clear empty queue\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Clear empty queue\n");
-
-    if (test_clear_reuse()) {
-        printf("  " COLOR_BOLD_RED "✖" COLOR_RESET " Queue reuse after clear\n");
-        return 1;
-    }
-    printf("  " COLOR_BOLD_GREEN "✔" COLOR_RESET " Queue reuse after clear\n\n");
+    printf("\n");
 
     printf(COLOR_BOLD_CYAN "════════════════════════════════════════════════════════\n" COLOR_RESET "\n");
     printf(COLOR_BOLD_GREEN " ✔ SUCCESS:" COLOR_RESET " All tests were completed successfully.\n\n");
 
     return 0;
 }
+
+#undef RUN_TEST
