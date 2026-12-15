@@ -68,7 +68,9 @@ int atlas_list_destroy(AtlasList **ptr_atlas_list);
  * @param value Pointer to the element to be copied into the new node.
  *
  * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if either
- * pointer is NULL, or ATLAS_ERROR_MEMORY if node allocation fails.
+ * pointer is NULL, ATLAS_ERROR_OVERFLOW if the node size or list
+ * size exceeds the maximum representable value, or
+ * ATLAS_ERROR_MEMORY if node allocation fails.
  */
 int atlas_list_push_front(AtlasList *list, const void *value);
 
@@ -85,7 +87,9 @@ int atlas_list_push_front(AtlasList *list, const void *value);
  * @param value Pointer to the element to be copied into the new node.
  *
  * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if either
- * pointer is NULL, or ATLAS_ERROR_MEMORY if node allocation fails.
+ * pointer is NULL, ATLAS_ERROR_OVERFLOW if the node size or list
+ * size exceeds the maximum representable value, or
+ * ATLAS_ERROR_MEMORY if node allocation fails.
  */
 int atlas_list_push_back(AtlasList *list, const void *value);
 
@@ -254,7 +258,9 @@ int atlas_list_back(const AtlasList *list, void *out_value);
  *
  * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if either
  * pointer is NULL, ATLAS_ERROR_BOUNDS if the index is outside the
- * valid range, or ATLAS_ERROR_MEMORY if node allocation fails.
+ * valid range, ATLAS_ERROR_OVERFLOW if the node size or list size
+ * exceeds the maximum representable value, or ATLAS_ERROR_MEMORY
+ * if node allocation fails.
  */
 int atlas_list_insert(AtlasList *list, size_t index, const void *value);
 
@@ -325,9 +331,10 @@ int atlas_list_swap(const AtlasList *list, size_t index_a, size_t index_b);
  * @param source Pointer to the source linked list.
  * @param destination Pointer to the destination linked list.
  *
- * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if either pointer is NULL,
- * ATLAS_ERROR_TYPE if element type sizes do not match, or an error code from
- * node allocation if memory allocation fails.
+ * @return ATLAS_SUCCESS on success, ATLAS_ERROR_NULL if either
+ * pointer is NULL, ATLAS_ERROR_TYPE if element type sizes differ,
+ * or the underlying insertion error, including
+ * ATLAS_ERROR_OVERFLOW and ATLAS_ERROR_MEMORY.
  */
 int atlas_list_copy(const AtlasList *source, AtlasList *destination);
 
@@ -344,8 +351,9 @@ int atlas_list_copy(const AtlasList *source, AtlasList *destination);
  * @param source Pointer to the source linked list.
  *
  * @return Pointer to the newly created cloned list on success,
- * or NULL if the source pointer is NULL or if memory allocation
- * fails during list or node creation.
+ * or NULL if the source pointer is NULL, list allocation fails,
+ * or any node allocation or insertion operation fails, including
+ * arithmetic overflow during node creation.
  */
 AtlasList *atlas_list_clone(const AtlasList *source);
 
