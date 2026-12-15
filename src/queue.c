@@ -6,6 +6,7 @@
  * Licensed under the MIT License.
  */
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -60,18 +61,38 @@ static void atlas_queue_free_elements(const AtlasQueue *queue) {
  * Initializes the new element's next pointer to NULL, since the element
  * is not linked to another element when it is created.
  *
- * Returns NULL if memory allocation fails.
+ * Stores the newly created element in out_element upon success.
+ * Sets *out_element to NULL if the operation fails.
+ *
+ * Returns ATLAS_ERROR_NULL if out_element is NULL.
+ * Returns ATLAS_ERROR_OVERFLOW if the total allocation size exceeds SIZE_MAX.
+ * Returns ATLAS_ERROR_MEMORY if memory allocation fails.
+ * Returns ATLAS_SUCCESS if the element is created successfully.
  */
-static AtlasQueueElement *atlas_queue_create_element(const AtlasQueue *queue, const void *value) {
-    AtlasQueueElement *element = malloc(sizeof(*element) + queue->type_size);
-    if (!element) {
-        return NULL;
+static int atlas_queue_create_element(const AtlasQueue *queue, const void *value, AtlasQueueElement **out_element) {
+    if (!out_element) {
+        return ATLAS_ERROR_NULL;
     }
 
-    memcpy(element->data, value, queue->type_size);
-    element->next_element = NULL;
+    *out_element = NULL;
 
-    return element;
+    const size_t max_size = SIZE_MAX - sizeof(AtlasQueueElement);
+
+    if (queue->type_size > max_size) {
+        return ATLAS_ERROR_OVERFLOW;
+    }
+
+    AtlasQueueElement *element = malloc(sizeof(*element) + queue->type_size);
+    if (!element) {
+        return ATLAS_ERROR_MEMORY;
+    }
+
+    element->next_element = NULL;
+    memcpy(element->data, value, queue->type_size);
+
+    *out_element = element;
+
+    return ATLAS_SUCCESS;
 }
 
 // =====================
@@ -149,17 +170,24 @@ int atlas_queue_destroy(AtlasQueue **ptr_atlas_queue) {
  *
  * Increments the queue size after successfully inserting the new element.
  *
- * Returns ATLAS_ERROR_NULL if the queue or value is NULL, or
- * ATLAS_ERROR_MEMORY if memory allocation fails.
+ * Returns ATLAS_ERROR_NULL if the queue or value is NULL.
+ * Returns ATLAS_ERROR_OVERFLOW if the queue size reaches SIZE_MAX
+ * or the element allocation size exceeds SIZE_MAX.
+ * Returns ATLAS_ERROR_MEMORY if memory allocation fails.
  */
 int atlas_queue_enqueue(AtlasQueue *queue, const void *value) {
     if (!queue || !value) {
         return ATLAS_ERROR_NULL;
     }
 
-    AtlasQueueElement *element = atlas_queue_create_element(queue, value);
-    if (!element) {
-        return ATLAS_ERROR_MEMORY;
+    if (queue->queue_size == SIZE_MAX) {
+        return ATLAS_ERROR_OVERFLOW;
+    }
+
+    AtlasQueueElement *element = NULL;
+    int result = atlas_queue_create_element(queue, value, &element);
+    if (result != ATLAS_SUCCESS) {
+        return result;
     }
 
     if (queue->queue_size == 0) {
