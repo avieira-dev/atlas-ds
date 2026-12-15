@@ -251,11 +251,11 @@ Each module will include an implementation, usage examples, documentation, and a
 | Stacks                  | ████████████████████ `100%` |
 | Queues                  | ████████████████████ `100%` |
 | Deque                   | ████████████████████ `100%` |
-| Array of Linked Lists   | ░░░░░░░░░░░░░░░░░░░░ `0%`   |
 | Binary Search Trees     | ░░░░░░░░░░░░░░░░░░░░ `0%`   |
 | Heaps / Priority Queues | ░░░░░░░░░░░░░░░░░░░░ `0%`   |
 | Hash Tables             | ░░░░░░░░░░░░░░░░░░░░ `0%`   |
 | Graph Representations   | ░░░░░░░░░░░░░░░░░░░░ `0%`   |
+| Array of Linked Lists   | ░░░░░░░░░░░░░░░░░░░░ `0%`   |
 
 ---
 
@@ -343,6 +343,7 @@ After building the project:
 ────────────────────────────────────────────────────────
   ✔ Create/Destroy operation
   ✔ Type size validation
+  ✔ Create capacity overflow validation
   ✔ NULL destroy validation
 
 ➤ Insertion
@@ -380,6 +381,7 @@ After building the project:
 ────────────────────────────────────────────────────────
   ✔ Reserve expands capacity
   ✔ NULL/downward reserve validation
+  ✔ Reserve capacity overflow validation
   ✔ Shrink to fit
   ✔ NULL shrink_to_fit validation
 
@@ -429,6 +431,7 @@ After building the project:
   ✔ Insert middle operation
   ✔ Insert end operation
   ✔ Insert invalid index validation
+  ✔ Node allocation overflow validation
 
 ➤ Access
 ────────────────────────────────────────────────────────
@@ -513,6 +516,7 @@ After building the project:
   ✔ Push into empty stack
   ✔ Push multiple elements
   ✔ NULL push validation
+  ✔ Element allocation size overflow
 
 ➤ Removal
 ────────────────────────────────────────────────────────
@@ -571,6 +575,7 @@ After building the project:
   ✔ Enqueue into empty queue
   ✔ Enqueue multiple elements
   ✔ NULL enqueue validation
+  ✔ Element allocation size overflow
 
 ➤ Removal
 ────────────────────────────────────────────────────────
@@ -628,9 +633,11 @@ After building the project:
   ✔ Push front into empty deque
   ✔ Push front multiple elements
   ✔ NULL push front validation
+  ✔ Push front allocation size overflow
   ✔ Push back into empty deque
   ✔ Push back multiple elements
   ✔ NULL push back validation
+  ✔ Push back allocation size overflow
   ✔ Alternating insertion operations
   ✔ Generic struct storage and retrieval
 

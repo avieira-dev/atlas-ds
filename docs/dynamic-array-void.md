@@ -210,6 +210,8 @@ Implemented safety mechanisms include:
 - Empty-array validation for `pop`, `front`, and `back` operations
 - Valid comparison callback validation for search operations (`find` / `contains`)
 - Safe element lookup through user-defined comparison logic
+- Allocation size overflow protection
+- Capacity calculation overflow protection
 
 > [!NOTE]  
 > These checks are designed to improve stability and predictability while manipulating raw memory.

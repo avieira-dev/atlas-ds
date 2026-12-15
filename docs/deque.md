@@ -265,6 +265,9 @@ The function:
 
 If the deque is empty, the new node becomes both the front and back element.
 
+> [!NOTE]  
+> The function returns `ATLAS_ERROR_OVERFLOW` if the node allocation size or the deque element counter would overflow. In either case, the deque remains unchanged.
+
 ### `atlas_deque_push_back()`
 
 Inserts a copy of an element at the back of the deque.
@@ -280,6 +283,9 @@ The function:
 - Increments the deque size
 
 If the deque is empty, the new node becomes both the front and back element.
+
+> [!NOTE]  
+> The function returns `ATLAS_ERROR_OVERFLOW` if the node allocation size or the deque element counter would overflow. In either case, the deque remains unchanged.
 
 ### `atlas_deque_pop_front()`
 
@@ -430,6 +436,9 @@ Current safety mechanisms include:
 - Pointer invalidation after destruction
 - Preservation of structural invariants during insertion and removal
 - Output buffer validation
+- Node allocation size overflow protection
+- Element counter overflow protection
+- Node pointer initialization during element creation
 
 ---
 
