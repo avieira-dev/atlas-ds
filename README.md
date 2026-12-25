@@ -11,23 +11,9 @@
 
 ---
 
-## Overview
-
-AtlasDS explores how **fundamental data structures** behave from a low-level systems perspective — exposing their internal mechanics such as memory layout, pointer relationships, and structural invariants.
-
-Rather than providing high-level abstractions, every implementation is transparent by design, treating each structure not as a container, but as a mechanical system of memory.
-
-The library also serves as a reference implementation for students and developers studying computer science fundamentals.
-
-**Naming convention:** all public symbols use the `atlas_` prefix to ensure clarity and avoid collisions in C translation units.
-
-> [!NOTE]  
-> New data structures will be implemented progressively as the atlas grows.
-
----
-
 ## Table of Contents
 
+- [Overview](#overview)
 - [Philosophy](#philosophy)
 - [Current Features](#current-features)
     - [Dynamic Array](#dynamic-array-int-implementation)
@@ -50,6 +36,21 @@ The library also serves as a reference implementation for students and developer
 - [Integration](#integration)
 - [Author](#author)
 - [License](#license)
+
+---
+
+## Overview
+
+AtlasDS explores how **fundamental data structures** behave from a low-level systems perspective — exposing their internal mechanics such as memory layout, pointer relationships, and structural invariants.
+
+Rather than providing high-level abstractions, every implementation is transparent by design, treating each structure not as a container, but as a mechanical system of memory.
+
+The library also serves as a reference implementation for students and developers studying computer science fundamentals.
+
+**Naming convention:** all public symbols use the `atlas_` prefix to ensure clarity and avoid collisions in C translation units.
+
+> [!NOTE]
+> New data structures will be implemented progressively as the atlas grows.
 
 ---
 
@@ -109,7 +110,7 @@ Current capabilities:
 - Prevention of dangling pointers via double-pointer destruction
 - Automated tests covering all implemented public APIs
 
-> [!IMPORTANT]  
+> [!IMPORTANT]
 > The generic implementation stores raw bytes and does not perform any type checking. The caller is responsible for providing the correct element size, data type, and comparison logic when using search operations.
 
 See the full API reference and usage example in [`docs/dynamic-array-void.md`](docs/dynamic-array-void.md).
@@ -703,7 +704,7 @@ your-project/
 └── README.md
 ```
 
-> [!NOTE]  
+> [!NOTE]
 > This is the recommended integration method. Additional integration methods may be supported in future releases.
 
 ---
