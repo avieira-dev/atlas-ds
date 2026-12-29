@@ -178,9 +178,6 @@ Current capabilities include:
 
 The current implementation provides the complete set of planned operations required to create, populate, inspect, consume, clear, and destroy a generic FIFO queue.
 
-> [!NOTE]    
-> The remaining planned queue operation is clear(), which will remove all elements while preserving the queue structure.
-
 ---
 
 ## Currently Implemented API
