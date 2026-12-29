@@ -37,6 +37,11 @@ target_include_directories(atlasds
 option(ATLAS_BUILD_SCRATCH "Build personal scratch programs" OFF)
 
 # ================================================================
+# Testing
+# ================================================================
+enable_testing()
+
+# ================================================================
 # Subdirectories
 # ================================================================
 add_subdirectory(tests)

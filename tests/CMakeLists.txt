@@ -34,3 +34,13 @@ target_link_libraries(test_list PRIVATE atlasds)
 target_link_libraries(test_stack PRIVATE atlasds)
 target_link_libraries(test_queue PRIVATE atlasds)
 target_link_libraries(test_deque PRIVATE atlasds)
+
+# =====================================================
+# Register Tests
+# =====================================================
+add_test(NAME test_array COMMAND test_array)
+add_test(NAME test_array_void COMMAND test_array_void)
+add_test(NAME test_list COMMAND test_list)
+add_test(NAME test_stack COMMAND test_stack)
+add_test(NAME test_queue COMMAND test_queue)
+add_test(NAME test_deque COMMAND test_deque)
