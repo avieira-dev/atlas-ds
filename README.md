@@ -28,11 +28,6 @@
 - [Build](#build)
 - [Running Tests](#running-tests)
     - [Example Output](#example-output)
-        - [Generic Dynamic Array](#generic-dynamic-array-void-implementation-1)
-        - [Generic Linked List](#generic-linked-list-void-implementation-1)
-        - [Generic Stack](#generic-stack-void-implementation-1)
-        - [Generic Queue](#generic-queue-void-implementation-1)
-        - [Generic Deque](#generic-deque-void-implementation-1)
 - [Integration](#integration)
 - [Author](#author)
 - [License](#license)
@@ -318,365 +313,40 @@ cmake --build build
 
 ## Running Tests
 
-After building the project:
+After building the project, run the test suite using CTest:
 
 ```bash
-./build/tests/test_array
-./build/tests/test_array_void
-./build/tests/test_deque
-./build/tests/test_list
-./build/tests/test_queue
-./build/tests/test_stack
+ctest --test-dir build --output-on-failure
 ```
 
-### Example output
+CTest automatically discovers and executes all registered tests.
 
-#### Generic Dynamic Array (`void*` implementation)
+To run a specific test:
 
-```text
-╭────────────────────────────────────────────────────────╮
-│          AtlasDS - Generic Dynamic Array Tests         │
-╰────────────────────────────────────────────────────────╯
-
-ℹ Starting AtlasDS generic dynamic array tests...
-
-➤ Lifecycle
-────────────────────────────────────────────────────────
-  ✔ Create/Destroy operation
-  ✔ Type size validation
-  ✔ Create capacity overflow validation
-  ✔ NULL destroy validation
-
-➤ Insertion
-────────────────────────────────────────────────────────
-  ✔ Push/pop with integers
-  ✔ Push/pop with doubles
-  ✔ NULL push validation
-  ✔ Insert in middle
-  ✔ NULL/bounds insert validation
-
-➤ Removal
-────────────────────────────────────────────────────────
-  ✔ Pop from empty array
-  ✔ NULL pop validation
-  ✔ Erase in middle
-  ✔ NULL/bounds erase validation
-
-➤ Access
-────────────────────────────────────────────────────────
-  ✔ Get/Set element
-  ✔ NULL/bounds get validation
-  ✔ NULL/bounds set validation
-  ✔ Front/Back element retrieval
-  ✔ Front/Back on empty array
-  ✔ NULL Front/Back validation
-
-➤ Search
-────────────────────────────────────────────────────────
-  ✔ Find value with comparator
-  ✔ NULL find validation
-  ✔ Contains value with comparator
-  ✔ NULL contains validation
-
-➤ Capacity
-────────────────────────────────────────────────────────
-  ✔ Reserve expands capacity
-  ✔ NULL/downward reserve validation
-  ✔ Reserve capacity overflow validation
-  ✔ Shrink to fit
-  ✔ NULL shrink_to_fit validation
-
-➤ Utility
-────────────────────────────────────────────────────────
-  ✔ Element exchange
-  ✔ NULL/bounds swap validation
-  ✔ Array copy
-  ✔ NULL/type-mismatch copy validation
-  ✔ Clone array
-  ✔ NULL clone validation
-
-➤ Metadata & Clear
-────────────────────────────────────────────────────────
-  ✔ Size tracking
-  ✔ Capacity tracking
-  ✔ Empty state detection
-  ✔ Clear without truncating capacity
-  ✔ NULL clear validation
-  ✔ NULL metadata validation
-
-════════════════════════════════════════════════════════
-
- ✔ SUCCESS: All tests were completed successfully.
+```bash
+ctest --test-dir build -R test_array --output-on-failure
 ```
 
-#### Generic Linked List (`void*` implementation)
+### Example Output
 
 ```text
-╭────────────────────────────────────────────────────────╮
-│                  AtlasDS - List Tests                  │
-╰────────────────────────────────────────────────────────╯
+Test project /path/to/atlas-ds/build
+    Start 1: test_array
+1/6 Test #1: test_array .......................   Passed    0.00 sec
+    Start 2: test_array_void
+2/6 Test #2: test_array_void ..................   Passed    0.00 sec
+    Start 3: test_list
+3/6 Test #3: test_list ........................   Passed    0.00 sec
+    Start 4: test_stack
+4/6 Test #4: test_stack .......................   Passed    0.00 sec
+    Start 5: test_queue
+5/6 Test #5: test_queue .......................   Passed    0.00 sec
+    Start 6: test_deque
+6/6 Test #6: test_deque .......................   Passed    0.00 sec
 
-ℹ Starting AtlasDS list tests...
+100% tests passed, 0 tests failed out of 6
 
-➤ Lifecycle
-────────────────────────────────────────────────────────
-  ✔ Create/Destroy operation
-  ✔ Type size validation
-  ✔ NULL destroy validation
-
-➤ Insertion
-────────────────────────────────────────────────────────
-  ✔ Push front operation
-  ✔ Push back operation
-  ✔ Insert at beginning operation
-  ✔ Insert middle operation
-  ✔ Insert end operation
-  ✔ Insert invalid index validation
-  ✔ Node allocation overflow validation
-
-➤ Access
-────────────────────────────────────────────────────────
-  ✔ Set operation
-  ✔ Empty check
-  ✔ Get/Set bounds validation
-
-➤ Search
-────────────────────────────────────────────────────────
-  ✔ Find operation
-  ✔ Find not found validation
-  ✔ Find on empty list validation
-  ✔ Find NULL validation
-  ✔ Contains operation
-  ✔ Contains not found validation
-  ✔ Contains on empty list validation
-  ✔ Contains NULL validation
-
-➤ Swap
-────────────────────────────────────────────────────────
-  ✔ Swap operation
-  ✔ Swap same index validation
-  ✔ Swap invalid index validation
-  ✔ Swap on single-element list
-  ✔ Swap on empty list validation
-
-➤ Reverse
-────────────────────────────────────────────────────────
-  ✔ Reverse operation
-  ✔ Reverse single-element list
-  ✔ Reverse on empty list validation
-  ✔ Reverse NULL validation
-
-➤ Removal
-────────────────────────────────────────────────────────
-  ✔ Pop front operation
-  ✔ Pop back operation
-  ✔ Pop on empty list validation
-  ✔ Front/Back on empty list validation
-  ✔ Erase at beginning operation
-  ✔ Erase middle operation
-  ✔ Erase end operation
-  ✔ Erase invalid index validation
-
-➤ Clear
-────────────────────────────────────────────────────────
-  ✔ Clear operation on empty list
-  ✔ Clear operation on single-element list
-  ✔ Clear operation on multi-element list
-  ✔ List reuse after clear
-  ✔ Clear NULL validation
-
-➤ Copy and Clone
-────────────────────────────────────────────────────────
-  ✔ Copy operation
-  ✔ Copy independence validation
-  ✔ Clone operation
-  ✔ Clone independence validation
-
-════════════════════════════════════════════════════════
-
- ✔ SUCCESS: All tests were completed successfully.
-```
-
-#### Generic Stack (`void*` implementation)
-
-```text
-╭────────────────────────────────────────────────────────╮
-│                 AtlasDS - Stack Tests                  │
-╰────────────────────────────────────────────────────────╯
-
-ℹ Starting AtlasDS stack tests...
-
-➤ Lifecycle
-────────────────────────────────────────────────────────
-  ✔ Create/Destroy operation
-  ✔ Type size validation
-  ✔ NULL destroy validation
-
-➤ Insertion
-────────────────────────────────────────────────────────
-  ✔ Push into empty stack
-  ✔ Push multiple elements
-  ✔ NULL push validation
-  ✔ Element allocation size overflow
-
-➤ Removal
-────────────────────────────────────────────────────────
-  ✔ Pop single element
-  ✔ Pop multiple elements
-  ✔ Pop from empty stack
-  ✔ NULL pop validation
-
-➤ Access
-────────────────────────────────────────────────────────
-  ✔ Top single element
-  ✔ Top multiple elements
-  ✔ Top preserves element
-  ✔ Top from empty stack
-  ✔ NULL top validation
-
-➤ State
-────────────────────────────────────────────────────────
-  ✔ Size of empty stack
-  ✔ Size with multiple elements
-  ✔ NULL size validation
-  ✔ Empty initial state
-  ✔ Empty non-empty stack
-  ✔ Empty after pop
-  ✔ NULL empty validation
-
-➤ Maintenance
-────────────────────────────────────────────────────────
-  ✔ Clear multiple elements
-  ✔ Clear empty stack
-  ✔ Reuse after clear
-  ✔ NULL clear validation
-
-════════════════════════════════════════════════════════
-
- ✔ SUCCESS: All tests were completed successfully.
-```
-
-#### Generic Queue (`void*` implementation)
-
-```text
-╭────────────────────────────────────────────────────────╮
-│                 AtlasDS - Queue Tests                  │
-╰────────────────────────────────────────────────────────╯
-
-ℹ Starting AtlasDS queue tests...
-
-➤ Lifecycle
-────────────────────────────────────────────────────────
-  ✔ Create/Destroy operation
-  ✔ Type size validation
-  ✔ NULL destroy validation
-
-➤ Insertion
-────────────────────────────────────────────────────────
-  ✔ Enqueue into empty queue
-  ✔ Enqueue multiple elements
-  ✔ NULL enqueue validation
-  ✔ Element allocation size overflow
-
-➤ Removal
-────────────────────────────────────────────────────────
-  ✔ Dequeue single element
-  ✔ Dequeue multiple elements
-  ✔ Dequeue from empty queue
-  ✔ NULL dequeue validation
-  ✔ FIFO order validation
-  ✔ Queue reuse after removing last element
-
-➤ Access
-────────────────────────────────────────────────────────
-  ✔ Front element access
-  ✔ Front access on empty queue
-  ✔ NULL front validation
-  ✔ Back element access
-  ✔ Back access on empty queue
-  ✔ NULL back validation
-
-➤ State
-────────────────────────────────────────────────────────
-  ✔ Queue size tracking
-  ✔ NULL size validation
-  ✔ Empty state validation
-  ✔ NULL empty validation
-
-➤ Maintenance
-────────────────────────────────────────────────────────
-  ✔ Clear queue
-  ✔ Clear empty queue
-  ✔ Queue reuse after clear
-
-════════════════════════════════════════════════════════
-
- ✔ SUCCESS: All tests were completed successfully.
- ```
-
-#### Generic Deque (`void*` implementation)
-
-```text
-╭────────────────────────────────────────────────────────╮
-│                 AtlasDS - Deque Tests                  │
-╰────────────────────────────────────────────────────────╯
-
-ℹ Starting AtlasDS deque tests...
-
-➤ Lifecycle
-────────────────────────────────────────────────────────
-  ✔ Create/Destroy operation
-  ✔ Type size validation
-  ✔ NULL destroy validation
-
-➤ Insertion
-────────────────────────────────────────────────────────
-  ✔ Push front into empty deque
-  ✔ Push front multiple elements
-  ✔ NULL push front validation
-  ✔ Push front allocation size overflow
-  ✔ Push back into empty deque
-  ✔ Push back multiple elements
-  ✔ NULL push back validation
-  ✔ Push back allocation size overflow
-  ✔ Alternating insertion operations
-  ✔ Generic struct storage and retrieval
-
-➤ Removal
-────────────────────────────────────────────────────────
-  ✔ Pop front from empty deque
-  ✔ Pop back from empty deque
-  ✔ Pop front single element
-  ✔ Pop back single element
-  ✔ Pop front multiple elements
-  ✔ Pop back multiple elements
-  ✔ NULL pop front validation
-  ✔ NULL pop back validation
-  ✔ Alternating insertion and removal operations
-
-➤ Query
-────────────────────────────────────────────────────────
-  ✔ Front query on empty deque
-  ✔ Front query multiple elements
-  ✔ NULL front query validation
-  ✔ Back query on empty deque
-  ✔ Back query multiple elements
-  ✔ NULL back query validation
-  ✔ Deque size across different states
-  ✔ NULL size validation
-  ✔ Empty state across different states
-  ✔ NULL empty validation
-
-➤ Clear
-────────────────────────────────────────────────────────
-  ✔ Clear empty deque
-  ✔ Clear single element
-  ✔ Clear multiple elements and reuse deque
-  ✔ NULL clear validation
-
-════════════════════════════════════════════════════════
-
- ✔ SUCCESS: All tests were completed successfully.
+Total Test time (real) =   0.01 sec
 ```
 
 ---

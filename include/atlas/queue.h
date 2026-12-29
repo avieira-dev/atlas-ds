@@ -6,6 +6,9 @@
  * Licensed under the MIT License.
  */
 
+#ifndef ATLAS_QUEUE_H
+#define ATLAS_QUEUE_H
+
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -152,3 +155,5 @@ int atlas_queue_empty(const AtlasQueue *queue, bool *out_value);
  * @return ATLAS_SUCCESS on success, or ATLAS_ERROR_NULL if queue is NULL.
  */
 int atlas_queue_clear(AtlasQueue *queue);
+
+#endif
